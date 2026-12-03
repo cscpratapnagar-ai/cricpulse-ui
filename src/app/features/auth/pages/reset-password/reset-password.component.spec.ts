@@ -4,6 +4,7 @@ import { of, throwError } from 'rxjs';
 
 import { ResetPasswordComponent } from './reset-password.component';
 
+// prettier-ignore
 describe('ResetPasswordComponent', () => {
   let component: ResetPasswordComponent;
   let fixture: ComponentFixture<ResetPasswordComponent>;
