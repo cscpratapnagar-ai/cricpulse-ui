@@ -172,7 +172,25 @@ test('public and OBS viewers reject duplicate and stale scores', async ({ browse
 
   for (const page of pages) {
     await page.addInitScript(() => {
-      globalThis.__CRICPULSE_CONFIG__ = { wsOrigin: 'ws://127.0.0.1:4200' };
+      // Runtime-config.js is loaded after init scripts and otherwise replaces
+      // this test origin with the deployment's configured broker. Keep the
+      // browser certification hermetic even when that script executes.
+      const testConfig = {
+        get wsOrigin() {
+          return 'ws://127.0.0.1:4200';
+        },
+        set wsOrigin(_value) {
+          // Ignore deployment-provided overrides in this isolated browser test.
+        },
+      };
+      Object.defineProperty(globalThis, '__CRICPULSE_CONFIG__', {
+        configurable: false,
+        enumerable: true,
+        get: () => testConfig,
+        set: (_value) => {
+          // Preserve the local WebSocket origin for the lifetime of the page.
+        },
+      });
     });
     await stubPublicMatchApi(page);
     await page.route('**/broadcast-state', (route) =>
