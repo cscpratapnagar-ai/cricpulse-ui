@@ -76,7 +76,7 @@ describe('BroadcastOverlayComponent browser runtime', () => {
   beforeEach(async () => {
     mode = 'auto';
     queryValues = {};
-    http = jasmine.createSpyObj<HttpClient>('HttpClient', ['get']);
+    http = jasmine.createSpyObj<HttpClient>('HttpClient', ['get', 'post']);
     liveScore = jasmine.createSpyObj<LiveScoreService>('LiveScoreService', ['watch']);
     http.get.and.returnValue(
       of({
@@ -94,7 +94,8 @@ describe('BroadcastOverlayComponent browser runtime', () => {
         innings: [{ score, battingTeamId: 'team-a', bowlingTeamId: 'team-b' }],
       }) as never,
     );
-    liveScore.watch.and.returnValue(of(score));
+    http.post.and.returnValue(of(null) as never);
+        liveScore.watch.and.returnValue(of(score));
 
     await TestBed.configureTestingModule({
       imports: [BroadcastOverlayComponent],
@@ -156,6 +157,74 @@ describe('BroadcastOverlayComponent browser runtime', () => {
     expect(graphic.textContent).toContain('Shree Motors');
     expect(graphic.textContent).toContain('Drive with trust');
     expect(graphic.style.getPropertyValue('--sponsor-duration')).toBe('15s');
+  });
+
+  it('loads MATCH_RESULT sponsor placements and records an impression for result graphics', () => {
+    http.get.and.callFake((url: string) => {
+      if (url.endsWith('/sponsors')) {
+        return of([
+          {
+            id: 'sponsor-1',
+            name: 'Shree Motors',
+            tagline: 'Drive with trust',
+            logoUrl: null,
+            sponsorType: 'MAIN_SPONSOR',
+            displayDurationSeconds: 10,
+            eventType: 'MATCH_RESULT',
+          },
+        ]) as never;
+      }
+      return of({
+        match: {
+          id: 'match-1',
+          name: 'Final Match',
+          format: 'T20',
+          status: 'LIVE',
+          teamAId: 'team-a',
+          teamBId: 'team-b',
+          teamAName: 'Falcons',
+          teamBName: 'Titans',
+          currentInningsId: 'innings-1',
+        },
+        innings: [{ score, battingTeamId: 'team-a', bowlingTeamId: 'team-b' }],
+      }) as never;
+    });
+    const component = createOverlay();
+    component.autoEvent = {
+      kind: 'RESULT',
+      title: 'MATCH RESULT',
+      detail: 'Titans won',
+      mark: '✓',
+      version: 99,
+    };
+
+    (component as unknown as { loadSponsorForEvent: (kind: string) => void }).loadSponsorForEvent(
+      'RESULT' as never,
+    );
+
+    const sponsorRequest = http.get.calls.allArgs().find((args) =>
+      String(args[0]).endsWith('/sponsors'),
+    );
+    expect(sponsorRequest).toBeDefined();
+    expect((sponsorRequest?.[1] as { params: { eventType: string } }).params.eventType).toBe(
+      'MATCH_RESULT',
+    );
+    expect(component.activeSponsor?.name).toBe('Shree Motors');
+    expect(http.post).toHaveBeenCalled();
+    expect(String(http.post.calls.mostRecent().args[0])).toContain(
+      '/sponsors/sponsor-1/impressions',
+    );
+    expect(http.post.calls.mostRecent().args[1]).toEqual(
+      jasmine.objectContaining({ eventType: 'MATCH_RESULT' }),
+    );
+  });
+
+  it('does not display a completed-match sponsor before the match has completed', () => {
+    const component = createOverlay();
+    expect(component.match?.status).toBe('LIVE');
+    expect(http.get.calls.allArgs().some((args) => String(args[0]).endsWith('/sponsors'))).toBe(
+      false,
+    );
   });
 
   it('marks the feed stale when refresh fails after a match snapshot was loaded', () => {
