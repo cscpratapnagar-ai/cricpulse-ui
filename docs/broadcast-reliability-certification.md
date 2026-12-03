@@ -171,3 +171,5 @@ The browser-level parity check asserts the same visible revision independently i
 The browser test fixture deliberately models only the public STOMP contract; authenticated scorer authorization remains covered by backend integration tests.
 
 The independent browser regression remains deterministic and does not create, mutate, or deploy a real match.
+
+The Playwright fixture pins the STOMP origin to the local Angular test server so no external backend or broker is contacted.
