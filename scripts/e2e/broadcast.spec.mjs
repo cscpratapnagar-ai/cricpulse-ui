@@ -200,7 +200,7 @@ test('public and OBS viewers reject duplicate and stale scores', async ({ browse
     // Register on the page before navigation. Playwright's page-level
     // WebSocket route reliably intercepts the browser's STOMP upgrade before
     // Angular's dev-server /ws proxy can forward it to an unavailable backend.
-    page.routeWebSocket(/^ws:\/\/127\.0\.0\.1:4200\/ws(?:\?.*)?$/, (socket) => {
+    await page.routeWebSocket(/^ws:\/\/127\.0\.0\.1:4200\/ws(?:\?.*)?$/, (socket) => {
       // The overlay also opens its optional local OBS relay at :8765/ws.
       // Leave that local-only channel idle; only the app's STOMP feed gets frames.
       if (socket.url().includes(':8765/')) return;
