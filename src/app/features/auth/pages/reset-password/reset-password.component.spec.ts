@@ -23,6 +23,26 @@ describe('ResetPasswordComponent', () => {
     fixture = TestBed.createComponent(ResetPasswordComponent);
     component = fixture.componentInstance;
     http = (component as any).http;
+    component.account = {
+      fullName: 'Local Admin',
+      email: 'admin@example.test',
+      role: 'ADMIN',
+    };
+    component.accountLoading = false;
+  });
+
+  it('loads the configured local account identity', () => {
+    spyOn(http, 'get').and.returnValue(of({
+      fullName: 'Local Admin',
+      email: 'admin@example.test',
+      role: 'ADMIN',
+    }));
+
+    component.ngOnInit();
+
+    expect(component.account?.fullName).toBe('Local Admin');
+    expect(component.account?.email).toBe('admin@example.test');
+    expect(component.account?.role).toBe('ADMIN');
   });
 
   it('rejects passwords shorter than 12 characters', () => {
@@ -45,7 +65,18 @@ describe('ResetPasswordComponent', () => {
     expect(http.post).toBeDefined();
   });
 
-  it('updates the local test password and shows success state', () => {
+  it('does not submit until the local account identity is verified', () => {
+    component.account = null;
+    component.password = 'Local-Password-123';
+    component.confirmPassword = 'Local-Password-123';
+
+    component.submit();
+
+    expect(component.error).toContain('could not be verified');
+    expect(component.loading).toBeFalse();
+  });
+
+  it('updates the local test password and clears sensitive fields', () => {
     spyOn(http, 'post').and.returnValue(of({ message: 'updated' }));
     component.password = 'Local-Password-123';
     component.confirmPassword = 'Local-Password-123';
@@ -57,17 +88,36 @@ describe('ResetPasswordComponent', () => {
       { newPassword: 'Local-Password-123' },
     );
     expect(component.completed).toBeTrue();
+    expect(component.password).toBe('');
+    expect(component.confirmPassword).toBe('');
     expect(component.loading).toBeFalse();
   });
 
-  it('shows a local-profile hint when the recovery endpoint is unavailable', () => {
-    spyOn(http, 'post').and.returnValue(throwError(() => ({ status: 404 })));
+  it('shows a useful message when the local account has not been seeded', () => {
+    spyOn(http, 'post').and.returnValue(throwError(() => ({
+      status: 404,
+      error: { detail: 'The configured local test account has not been seeded.' },
+    })));
     component.password = 'Local-Password-123';
     component.confirmPassword = 'Local-Password-123';
 
     component.submit();
 
-    expect(component.error).toContain('SPRING_PROFILES_ACTIVE=local');
+    expect(component.error).toContain('has not been seeded');
     expect(component.loading).toBeFalse();
+  });
+
+  it('rejects passwords exceeding the BCrypt UTF-8 byte limit', () => {
+    component.password = 'é'.repeat(37);
+    component.confirmPassword = component.password;
+
+    component.submit();
+
+    expect(component.error).toContain('72 UTF-8 bytes');
+  });
+
+  it('calculates a strong password rating for long mixed passwords', () => {
+    component.password = 'MixedCase123!';
+    expect(component.passwordStrength).toBe('strong');
   });
 });
