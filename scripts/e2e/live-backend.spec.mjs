@@ -307,15 +307,16 @@ test('live backend score reaches subscribed Match Centre and OBS browser viewers
       )
       .toBeTruthy();
 
-    const recoveredEvents = received.map((events) =>
-      events
-        .filter(
-          (event) =>
-            Number(event.eventVersion) > firstCommittedVersion &&
-            Number(event.runs) === reconnectExpected.runs &&
-            Number(event.wickets) === reconnectExpected.wickets,
-        )
-        .sort((a, b) => Number(b.eventVersion) - Number(a.eventVersion))[0],
+    const recoveredEvents = received.map(
+      (events) =>
+        events
+          .filter(
+            (event) =>
+              Number(event.eventVersion) > firstCommittedVersion &&
+              Number(event.runs) === reconnectExpected.runs &&
+              Number(event.wickets) === reconnectExpected.wickets,
+          )
+          .sort((a, b) => Number(b.eventVersion) - Number(a.eventVersion))[0],
     );
     expect(Number(recoveredEvents[0].eventVersion)).toBe(Number(recoveredEvents[1].eventVersion));
     expect(recoveredEvents[0].eventId).toBeTruthy();
