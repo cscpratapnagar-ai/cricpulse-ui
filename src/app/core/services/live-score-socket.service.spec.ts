@@ -96,8 +96,14 @@ describe('LiveScoreSocketService', () => {
     const unsubscribeFirst = jasmine.createSpy('unsubscribe-first-session');
     const unsubscribeSecond = jasmine.createSpy('unsubscribe-second-session');
     subscribeSpy.and.returnValues(
-      { id: 'first-session', unsubscribe: unsubscribeFirst } as unknown as StompSubscription,
-      { id: 'second-session', unsubscribe: unsubscribeSecond } as unknown as StompSubscription,
+      {
+        id: 'first-session',
+        unsubscribe: unsubscribeFirst,
+      } as unknown as StompSubscription,
+      {
+        id: 'second-session',
+        unsubscribe: unsubscribeSecond,
+      } as unknown as StompSubscription,
     );
 
     service.connect('innings-a', onScore);
@@ -115,10 +121,10 @@ describe('LiveScoreSocketService', () => {
     emit(oldHandler, { inningsId: 'innings-a', eventVersion: 99, runs: 99 });
     emit(recoveredHandler, { inningsId: 'innings-a', eventVersion: 11, runs: 11 });
 
-    expect(onScore.calls.allArgs().map(([value]) => (value as { runs: number }).runs)).toEqual([
-      10,
-      11,
-    ]);
+    const deliveredRuns = onScore.calls
+      .allArgs()
+      .map(([value]) => (value as { runs: number }).runs);
+    expect(deliveredRuns).toEqual([10, 11]);
     expect(unsubscribeSecond).not.toHaveBeenCalled();
   });
 
