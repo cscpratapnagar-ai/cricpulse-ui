@@ -1,0 +1,56 @@
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+
+import { API_BASE_URL } from '../../../../core/config/api.config';
+import { BroadcastAccessComponent } from './broadcast-access.component';
+
+describe('BroadcastAccessComponent', () => {
+  let http: HttpTestingController;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      imports: [BroadcastAccessComponent],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
+    });
+    http = TestBed.inject(HttpTestingController);
+  });
+
+  afterEach(() => http.verify());
+
+  it('shows permission and package status returned by the API', () => {
+    const fixture = TestBed.createComponent(BroadcastAccessComponent);
+    fixture.componentRef.setInput('id', 'match-1');
+    fixture.detectChanges();
+
+    const request = http.expectOne(
+      `${API_BASE_URL}/matches/match-1/broadcast-access-status`,
+    );
+    expect(request.request.method).toBe('GET');
+    request.flush({
+      matchId: 'match-1',
+      permissionGranted: false,
+      packageActive: true,
+      allowed: false,
+    });
+
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Broadcast permission');
+    expect(fixture.nativeElement.textContent).toContain('Broadcast Add-on');
+    expect(fixture.nativeElement.textContent).toContain('assign you as the match STREAMER');
+  });
+
+  it('shows a safe explanation when match access itself is forbidden', () => {
+    const fixture = TestBed.createComponent(BroadcastAccessComponent);
+    fixture.detectChanges();
+
+    http.expectOne(
+      `${API_BASE_URL}/matches//broadcast-access-status`,
+    ).flush({}, { status: 403, statusText: 'Forbidden' });
+
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('We could not verify this match');
+    expect(fixture.nativeElement.textContent).toContain('tournament organizer');
+  });
+});
