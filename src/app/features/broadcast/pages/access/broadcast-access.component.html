@@ -1,6 +1,7 @@
 <main class="access-page">
   <section class="access-card" aria-labelledby="access-title">
     <a class="brand" routerLink="/dashboard">◉ CricPulse</a>
+
     @if (loading) {
       <div class="loading-state" role="status">
         <span class="spinner" aria-hidden="true"></span>
@@ -8,7 +9,11 @@
         <p>Verifying your match permissions and tournament package.</p>
       </div>
     } @else if (status) {
-      <div class="hero-icon" [class.ready]="status.allowed" aria-hidden="true">
+      <div
+        class="hero-icon"
+        [class.ready]="status.allowed"
+        aria-hidden="true"
+      >
         {{ status.allowed ? '✓' : '!' }}
       </div>
       <p class="eyebrow">BROADCAST ACCESS</p>
@@ -17,15 +22,18 @@
       </h1>
       <p class="intro">
         @if (status.allowed) {
-          All requirements are met. You can return to Broadcast Control and continue setup.
+          All requirements are met. Return to Broadcast Control and continue setup.
         } @else {
-          You cannot start this broadcast yet. Review the requirements below and follow the
-          suggested next step.
+          You cannot start this broadcast yet. Review the requirements and follow the next step.
         }
       </p>
+
       <div class="requirements" aria-label="Broadcast access requirements">
         <div class="requirement">
-          <span class="state-icon" [class.passed]="status.permissionGranted">
+          <span
+            class="state-icon"
+            [class.passed]="status.permissionGranted"
+          >
             {{ status.permissionGranted ? '✓' : '×' }}
           </span>
           <div class="requirement-copy">
@@ -33,15 +41,22 @@
             <p>
               {{ status.permissionGranted
                 ? 'Your account has permission for this match.'
-                : 'You are not a team owner, team manager or assigned STREAMER for this match.' }}
+                : 'You are not a team owner, manager or assigned STREAMER for this match.' }}
             </p>
           </div>
-          <span class="state-label" [class.passed]="status.permissionGranted">
+          <span
+            class="state-label"
+            [class.passed]="status.permissionGranted"
+          >
             {{ status.permissionGranted ? 'Granted' : 'Required' }}
           </span>
         </div>
+
         <div class="requirement">
-          <span class="state-icon" [class.passed]="status.packageActive">
+          <span
+            class="state-icon"
+            [class.passed]="status.packageActive"
+          >
             {{ status.packageActive ? '✓' : '×' }}
           </span>
           <div class="requirement-copy">
@@ -49,40 +64,63 @@
             <p>
               {{ status.packageActive
                 ? 'BROADCAST_ADDON is active for this tournament.'
-                : 'The tournament does not have an active BROADCAST_ADDON.' }}
+                : 'This tournament has no active BROADCAST_ADDON.' }}
             </p>
           </div>
-          <span class="state-label" [class.passed]="status.packageActive">
+          <span
+            class="state-label"
+            [class.passed]="status.packageActive"
+          >
             {{ status.packageActive ? 'Active' : 'Inactive' }}
           </span>
         </div>
       </div>
+
       @if (!status.allowed) {
         <div class="next-step">
           <strong>What should you do?</strong>
           @if (!status.permissionGranted && !status.packageActive) {
             <p>
-              Contact the tournament organizer. Ask them to assign you as a STREAMER and activate
-              the Broadcast Add-on.
+              Contact the tournament organizer. Ask them to assign you as a
+              STREAMER and activate the Broadcast Add-on.
             </p>
           } @else if (!status.permissionGranted) {
-            <p>Ask the tournament organizer or a team owner to assign you as the match STREAMER.</p>
+            <p>
+              Ask the organizer or a team owner to assign you as the match
+              STREAMER.
+            </p>
           } @else {
-            <p>Ask the tournament organizer to activate the Broadcast Add-on for this tournament.</p>
+            <p>
+              Ask the tournament organizer to activate the Broadcast Add-on.
+            </p>
           }
-          <p class="hint">After the organizer updates access, refresh this page to check again.</p>
+          <p class="hint">
+            Refresh this page after the organizer updates access.
+          </p>
         </div>
       } @else {
         <div class="next-step success">
           <strong>Everything is ready.</strong>
-          <p>Your account permission and tournament package are both active.</p>
+          <p>Your account and tournament package meet the requirements.</p>
         </div>
       }
+
       <div class="actions">
         @if (status.allowed) {
-          <a class="primary" [routerLink]="['/broadcast', matchId, 'control']">Open Broadcast Control</a>
+          <a
+            class="primary"
+            [routerLink]="['/broadcast', matchId, 'control']"
+          >
+            Open Broadcast Control
+          </a>
         } @else {
-          <button class="primary" type="button" (click)="checkAccess()">Check again</button>
+          <button
+            class="primary"
+            type="button"
+            (click)="checkAccess()"
+          >
+            Check again
+          </button>
         }
         <a class="secondary" routerLink="/matches">Back to matches</a>
       </div>
@@ -94,15 +132,22 @@
       <div class="next-step">
         <strong>What should you do?</strong>
         <p>
-          Confirm that you are signed in with the correct account. If the problem continues, ask
-          the tournament organizer to verify your match access.
+          Confirm that you are signed in with the correct account. If the
+          problem continues, ask the organizer to verify your match access.
         </p>
       </div>
       <div class="actions">
-        <button class="primary" type="button" (click)="checkAccess()">Try again</button>
+        <button
+          class="primary"
+          type="button"
+          (click)="checkAccess()"
+        >
+          Try again
+        </button>
         <a class="secondary" routerLink="/matches">Back to matches</a>
       </div>
     }
+
     <p class="reference">Match reference: {{ matchId }}</p>
   </section>
 </main>
