@@ -53,7 +53,8 @@ export class ResetPasswordComponent implements OnInit {
         if (response.status === 404) {
           this.accountError =
             response.error?.detail ||
-            'Local recovery is unavailable or the configured local test account has not been seeded.';
+            'Local recovery is unavailable or the configured local test account ' +
+            'has not been seeded.';
         } else if (response.status === 0) {
           this.accountError =
             'Cannot connect to the backend. Check that the local backend is running.';
@@ -80,7 +81,8 @@ export class ResetPasswordComponent implements OnInit {
 
     if (!this.account) {
       this.error =
-        'The local test account could not be verified. Reload this page after starting the local backend.';
+        'The local test account could not be verified. Reload this page ' +
+        'after starting the local backend.';
       return;
     }
 
@@ -121,7 +123,8 @@ export class ResetPasswordComponent implements OnInit {
               'Cannot connect to the backend. Check that the local backend is running.';
           } else if (response.status === 404) {
             this.error =
-              'The configured local test account has not been seeded, or the backend is not using the local profile.';
+              'The configured local test account has not been seeded, or the backend ' +
+              'is not using the local profile.';
           } else if (response.status === 400) {
             this.error = 'Password does not meet the local password requirements.';
           } else if (response.status === 409) {
