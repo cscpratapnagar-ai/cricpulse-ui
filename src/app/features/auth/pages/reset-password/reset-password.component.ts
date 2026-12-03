@@ -72,19 +72,30 @@ export class ResetPasswordComponent {
       this.error = 'The passwords do not match.';
       return;
     }
+
     this.loading = true;
-    this.http.post(`${API_BASE_URL}/auth/local-password`, {
-      newPassword: this.password,
-    }).subscribe({
-      next: () => { this.loading = false; this.completed = true; },
-      error: (response) => {
-        this.loading = false;
-        this.error = response.status === 404
-          ? 'Local password recovery is unavailable. Start the backend with SPRING_PROFILES_ACTIVE=local.'
-          : response.status === 400
-            ? (response.error?.message || 'Password must contain between 12 and 72 characters.')
-            : 'We could not update the local test account password. Check that the local account has been seeded.';
-      },
-    });
+    this.http
+      .post(`${API_BASE_URL}/auth/local-password`, {
+        newPassword: this.password,
+      })
+      .subscribe({
+        next: () => {
+          this.loading = false;
+          this.completed = true;
+        },
+        error: (response) => {
+          this.loading = false;
+          if (response.status === 404) {
+            this.error =
+              'Local password recovery is unavailable. Start the backend with SPRING_PROFILES_ACTIVE=local.';
+          } else if (response.status === 400) {
+            this.error =
+              response.error?.message || 'Password must contain between 12 and 72 characters.';
+          } else {
+            this.error =
+              'We could not update the local test account password. Check that the local account has been seeded.';
+          }
+        },
+      });
   }
 }
