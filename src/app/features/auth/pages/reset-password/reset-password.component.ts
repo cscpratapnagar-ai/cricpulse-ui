@@ -65,7 +65,8 @@ export class ResetPasswordComponent implements OnInit {
     this.error = '';
 
     if (!this.account) {
-      this.error = 'The local test account could not be verified. Reload this page after starting the local backend.';
+      this.error =
+        'The local test account could not be verified. Reload this page after starting the local backend.';
       return;
     }
 
