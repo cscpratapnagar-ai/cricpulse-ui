@@ -209,3 +209,17 @@ The manual live-backend browser workflow now verifies the transport contract bef
 - The isolated Playwright install disables package-lock writes. Workflow inputs reject non-origin URLs, non-UUID match IDs, malformed scores, and unreasonable timeouts before launching browsers.
 
 This is still a manual staging workflow: it does not create or score matches, and a human scorer must perform the delivery after the READY line. A green pull-request CI validates the parser and browser test syntax; it does not claim that a live staging rehearsal has run.
+
+
+## Live staging browser network-reconnect certification
+
+The manual `Live Backend Broadcast Certification` workflow now verifies an actual browser-network interruption against the deployed staging origin:
+
+1. Match Centre and OBS strip open in separate browser contexts and subscribe to the same public innings topic.
+2. An operator records the first score; both pages must render and receive the same committed event ID and version.
+3. Playwright takes both browser contexts offline and requires both WebSocket connections to close.
+4. Playwright restores network access and requires each independent client to establish a new STOMP connection and send a fresh SUBSCRIBE to the same innings topic.
+5. The workflow prints `READY_AFTER_RECONNECT`; the operator records a second score.
+6. Both pages must render that second score and receive the same newer committed event ID and version.
+
+The workflow records observed browser reconnect duration. It is a staging observation, not a production latency SLO. It does not restart RabbitMQ or the backend process; broker/backend restart and physical OBS/vMix capture remain separate operator checks. PR CI validates source formatting, JavaScript syntax, and the Angular build; only a manually dispatched run against staging certifies the live backend path.

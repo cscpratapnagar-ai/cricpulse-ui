@@ -69,13 +69,24 @@ test('live backend score reaches subscribed Match Centre and OBS browser viewers
 
   const initial = parseScore(process.env.CRICPULSE_INITIAL_SCORE, 'CRICPULSE_INITIAL_SCORE');
   const expected = parseScore(process.env.CRICPULSE_EXPECTED_SCORE, 'CRICPULSE_EXPECTED_SCORE');
+  const reconnectExpected = parseScore(
+    process.env.CRICPULSE_RECONNECT_EXPECTED_SCORE,
+    'CRICPULSE_RECONNECT_EXPECTED_SCORE',
+  );
   expect(timeoutMs).toBeGreaterThanOrEqual(10_000);
 
   const browser = await chromium.launch({ headless: true });
   const contexts = await Promise.all([browser.newContext(), browser.newContext()]);
   const pages = await Promise.all(contexts.map((context) => context.newPage()));
   const received = pages.map(() => []);
-  const sessions = pages.map(() => ({ connected: false, subscribed: false, socketUrl: null }));
+  const sessions = pages.map(() => ({
+    connected: false,
+    subscribed: false,
+    connectedCount: 0,
+    subscriptionCount: 0,
+    closeCount: 0,
+    socketUrl: null,
+  }));
   const startedAt = Date.now();
 
   try {
@@ -115,11 +126,15 @@ test('live backend score reaches subscribed Match Centre and OBS browser viewers
         const url = new URL(socket.url());
         if (url.pathname !== '/ws') return;
         sessions[index].socketUrl = socket.url();
+        socket.on('close', () => {
+          sessions[index].closeCount += 1;
+        });
 
         socket.on('framesent', (frame) => {
           const parsed = parseStompFrame(frame);
           if (parsed?.command === 'SUBSCRIBE' && parsed.headers.destination === destination) {
             sessions[index].subscribed = true;
+            sessions[index].subscriptionCount += 1;
           }
         });
 
@@ -127,6 +142,7 @@ test('live backend score reaches subscribed Match Centre and OBS browser viewers
           const parsed = parseStompFrame(frame);
           if (parsed?.command === 'CONNECTED') {
             sessions[index].connected = true;
+            sessions[index].connectedCount += 1;
             return;
           }
           const message = parseScoreMessage(frame);
@@ -224,6 +240,107 @@ test('live backend score reaches subscribed Match Centre and OBS browser viewers
     expect(latest[0].eventId).toBeTruthy();
     expect(latest[0].eventId).toBe(latest[1].eventId);
 
+    const firstCommittedVersion = versions[0];
+    const firstConnectionCounts = sessions.map((session) => session.connectedCount);
+    const firstSubscriptionCounts = sessions.map((session) => session.subscriptionCount);
+    const reconnectStartedAt = Date.now();
+
+    console.log('NETWORK INTERRUPTION: taking both independent viewer contexts offline');
+    await Promise.all(contexts.map((context) => context.setOffline(true)));
+    await expect
+      .poll(() => sessions.every((session) => session.closeCount > 0), {
+        timeout: 30_000,
+        message: 'both browser WebSocket connections must close during the network interruption',
+        intervals: [100, 250, 500, 1000],
+      })
+      .toBeTruthy();
+
+    await Promise.all(contexts.map((context) => context.setOffline(false)));
+    await expect
+      .poll(
+        () =>
+          sessions.every(
+            (session, index) =>
+              session.connectedCount > firstConnectionCounts[index] &&
+              session.subscriptionCount > firstSubscriptionCounts[index],
+          ),
+        {
+          timeout: 60_000,
+          message: 'both viewers must reconnect and re-subscribe to the public innings topic',
+          intervals: [250, 500, 1000, 2000],
+        },
+      )
+      .toBeTruthy();
+
+    console.log(
+      'READY_AFTER_RECONNECT: both viewers reconnected and re-subscribed; record the second score now',
+    );
+
+    await waitForScore(
+      publicScore,
+      reconnectExpected.runs + '/' + reconnectExpected.wickets,
+      'waiting for the post-reconnect score in Match Centre',
+      timeoutMs,
+    );
+    await waitForScore(
+      obsScore,
+      reconnectExpected.runs + '/' + reconnectExpected.wickets,
+      'waiting for the post-reconnect score in OBS overlay',
+      timeoutMs,
+    );
+    await expect
+      .poll(
+        () =>
+          received.every((events) =>
+            events.some(
+              (event) =>
+                Number(event.eventVersion) > firstCommittedVersion &&
+                Number(event.runs) === reconnectExpected.runs &&
+                Number(event.wickets) === reconnectExpected.wickets,
+            ),
+          ),
+        {
+          timeout: timeoutMs,
+          message: 'both reconnected viewers must receive the newer committed STOMP event',
+          intervals: [250, 500, 1000, 2000],
+        },
+      )
+      .toBeTruthy();
+
+    const recoveredEvents = received.map((events) =>
+      events
+        .filter(
+          (event) =>
+            Number(event.eventVersion) > firstCommittedVersion &&
+            Number(event.runs) === reconnectExpected.runs &&
+            Number(event.wickets) === reconnectExpected.wickets,
+        )
+        .sort((a, b) => Number(b.eventVersion) - Number(a.eventVersion))[0],
+    );
+    expect(Number(recoveredEvents[0].eventVersion)).toBe(Number(recoveredEvents[1].eventVersion));
+    expect(recoveredEvents[0].eventId).toBeTruthy();
+    expect(recoveredEvents[0].eventId).toBe(recoveredEvents[1].eventId);
+
+    const reconnectDurationMs = Date.now() - reconnectStartedAt;
+    console.log(
+      JSON.stringify(
+        {
+          reconnectResult: 'PASS',
+          reconnectExpectedScore: reconnectExpected.runs + '/' + reconnectExpected.wickets,
+          reconnectCommittedVersion: recoveredEvents[0].eventVersion,
+          reconnectEventId: recoveredEvents[0].eventId,
+          reconnectDurationMs,
+          viewerReconnects: sessions.map((session) => ({
+            connectedCount: session.connectedCount,
+            subscriptionCount: session.subscriptionCount,
+            closeCount: session.closeCount,
+          })),
+        },
+        null,
+        2,
+      ),
+    );
+
     console.log(
       JSON.stringify(
         {
@@ -234,6 +351,8 @@ test('live backend score reaches subscribed Match Centre and OBS browser viewers
           baselineVersion,
           committedVersion: versions[0],
           expectedScore: expected.runs + '/' + expected.wickets,
+          reconnectExpectedScore: reconnectExpected.runs + '/' + reconnectExpected.wickets,
+          reconnectDurationMs: Date.now() - reconnectStartedAt,
           viewers: sessions.map((session) => ({
             socketUrl: session.socketUrl,
             connected: session.connected,

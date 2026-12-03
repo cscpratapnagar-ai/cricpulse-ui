@@ -19,8 +19,12 @@ on:
         description: Score to record after this workflow starts, runs/wickets (for example 46/1)
         required: true
         type: string
+      reconnect_expected_score:
+        description: Score to record after both browser viewers reconnect, runs/wickets (for example 50/1)
+        required: true
+        type: string
       wait_timeout_ms:
-        description: Maximum wait for the scoring action
+        description: Maximum wait for each scoring action
         required: true
         default: '300000'
         type: string
@@ -30,7 +34,7 @@ permissions:
 
 jobs:
   live-browser-certification:
-    name: Real backend to Match Centre and OBS browser parity
+    name: Live score parity and browser reconnect recovery
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -56,6 +60,7 @@ jobs:
           CRICPULSE_MATCH_ID: ${{ inputs.match_id }}
           CRICPULSE_INITIAL_SCORE: ${{ inputs.initial_score }}
           CRICPULSE_EXPECTED_SCORE: ${{ inputs.expected_score }}
+          CRICPULSE_RECONNECT_EXPECTED_SCORE: ${{ inputs.reconnect_expected_score }}
           CRICPULSE_WAIT_TIMEOUT_MS: ${{ inputs.wait_timeout_ms }}
         run: |
           node --input-type=module <<'NODE'
@@ -66,7 +71,7 @@ jobs:
           if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(process.env.CRICPULSE_MATCH_ID)) {
             throw new Error('CRICPULSE_MATCH_ID must be a UUID');
           }
-          for (const key of ['CRICPULSE_INITIAL_SCORE', 'CRICPULSE_EXPECTED_SCORE']) {
+          for (const key of ['CRICPULSE_INITIAL_SCORE', 'CRICPULSE_EXPECTED_SCORE', 'CRICPULSE_RECONNECT_EXPECTED_SCORE']) {
             if (!/^\d+\s*\/\s*\d+$/.test(process.env[key] || '')) {
               throw new Error(key + ' must use runs/wickets format');
             }
@@ -86,5 +91,6 @@ jobs:
           CRICPULSE_MATCH_ID: ${{ inputs.match_id }}
           CRICPULSE_INITIAL_SCORE: ${{ inputs.initial_score }}
           CRICPULSE_EXPECTED_SCORE: ${{ inputs.expected_score }}
+          CRICPULSE_RECONNECT_EXPECTED_SCORE: ${{ inputs.reconnect_expected_score }}
           CRICPULSE_WAIT_TIMEOUT_MS: ${{ inputs.wait_timeout_ms }}
         run: npx playwright test --config scripts/e2e/live-backend.config.mjs
