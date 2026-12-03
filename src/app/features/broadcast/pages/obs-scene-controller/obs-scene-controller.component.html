@@ -64,8 +64,8 @@
       </label>
     </div>
     <div class="connection-profiles">
-      <label>
-        Saved OBS connection
+      <label
+        >Saved OBS connection
         <select
           [value]="selectedConnectionProfileId"
           (change)="applyConnectionProfile($any($event.target).value)"
@@ -76,8 +76,8 @@
           }
         </select>
       </label>
-      <label>
-        Profile name
+      <label
+        >Profile name
         <input
           [value]="newConnectionProfileName"
           (input)="newConnectionProfileName = $any($event.target).value"
@@ -86,11 +86,7 @@
         />
       </label>
       <div class="profile-actions">
-        <button
-          class="secondary"
-          type="button"
-          (click)="saveConnectionProfile()"
-        >
+        <button class="secondary" type="button" (click)="saveConnectionProfile()">
           Save connection
         </button>
         <button
@@ -102,7 +98,9 @@
           Delete profile
         </button>
       </div>
-      <p class="profile-hint">OBS passwords are never saved.</p>
+      <span class="profile-hint"
+        >OBS passwords are never saved.</span
+      >
     </div>
     <div class="actions">
       @if (!obs.connected) {
