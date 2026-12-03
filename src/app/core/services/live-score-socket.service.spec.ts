@@ -87,7 +87,7 @@ describe('LiveScoreSocketService', () => {
     expect(attempts).toBe(0);
   });
 
-  it('restores the scorer subscription after a real STOMP reconnect and ignores the dropped socket callback', () => {
+  it('restores scorer subscription and rejects dropped-session callbacks', () => {
     let activeClient: Client | undefined;
     activateSpy.and.callFake(function (this: Client): void {
       activeClient = this;
