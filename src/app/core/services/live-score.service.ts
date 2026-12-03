@@ -173,6 +173,7 @@ export class LiveScoreService {
       setConnectionState('CONNECTING');
 
       let subscription: StompSubscription | undefined;
+      let connectionGeneration = 0;
       const httpSubscriptions = new Subscription();
       let stopped = false;
       let lastEventVersion = 0;
