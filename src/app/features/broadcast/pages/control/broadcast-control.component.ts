@@ -3,6 +3,7 @@ import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { Component, ElementRef, ViewChild, inject } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { API_BASE_URL, API_ORIGIN } from '../../../../core/config/api.config';
+import { BroadcastStaffManagerComponent } from './broadcast-staff-manager.component';
 
 type Mode = 'strip' | 'batter' | 'bowler' | 'partnership';
 type SceneControllerSelection = 'auto' | Mode | `event:${EventKind}`;
@@ -64,7 +65,7 @@ interface SponsorReport {
 @Component({
   selector: 'app-broadcast-control',
   standalone: true,
-  imports: [RouterLink],
+  imports: [RouterLink, BroadcastStaffManagerComponent],
   templateUrl: './broadcast-control.component.html',
   styleUrl: './broadcast-control.component.scss',
 })
