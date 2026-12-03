@@ -223,23 +223,14 @@ export class BroadcastOverlayComponent implements OnDestroy {
 
     const score = message.score as LiveScore;
     const inningsId = score.inningsId;
-    if (message.match) this.match = message.match as Match;
-    this.innings = [
-      {
-        score,
-        battingTeamId: message.battingTeamId,
-        bowlingTeamId: message.bowlingTeamId,
-      },
-    ];
-    this.broadcastError = null;
-    this.broadcastHealth = 'LOCAL';
-    this.localScore$.next(score);
+    const isNewInnings = inningsId !== this.localScoreStreamInningsId;
 
-    // A REST poll can set currentInningsId before the relay snapshot arrives.
-    // Track the local stream binding independently so a refreshed OBS page
-    // always switches to the relay snapshot even when both sources report the
-    // same innings ID.
-    if (inningsId !== this.localScoreStreamInningsId) {
+    // The local relay can replay buffered BroadcastChannel/WebSocket messages
+    // after OBS reconnects. Apply the same monotonic snapshot contract as the
+    // authoritative feed before changing health, match metadata, or the score.
+    if (!isNewInnings && !this.isFreshScore(score)) return;
+
+    if (isNewInnings) {
       this.previousScore = null;
       this.previousInningsId = this.currentInningsId;
       this.currentInningsId = inningsId;
@@ -267,6 +258,18 @@ export class BroadcastOverlayComponent implements OnDestroy {
         });
       }
     }
+
+    if (message.match) this.match = message.match as Match;
+    this.innings = [
+      {
+        score,
+        battingTeamId: message.battingTeamId,
+        bowlingTeamId: message.bowlingTeamId,
+      },
+    ];
+    this.broadcastError = null;
+    this.broadcastHealth = 'LOCAL';
+    this.localScore$.next(score);
   }
 
   private connectLocalObsRelay(): void {
