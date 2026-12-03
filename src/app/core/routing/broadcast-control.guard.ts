@@ -19,13 +19,19 @@ export const canAccessBroadcastControl: CanActivateFn = (route: ActivatedRouteSn
     return router.createUrlTree(['/matches']);
   }
 
-  return http.get<BroadcastAccessCheck>(`${API_BASE_URL}/matches/${matchId}/broadcast-access`).pipe(
-    map((access) => (access.allowed ? true : router.createUrlTree(['/broadcast', matchId, 'access']))),
-    catchError((error: unknown) => {
-      if (error instanceof HttpErrorResponse && error.status === 403) {
-        return of(router.createUrlTree(['/broadcast', matchId, 'access']));
-      }
-      return of(router.createUrlTree(['/matches', matchId]));
-    }),
-  );
+  return http
+    .get<BroadcastAccessCheck>(
+      `${API_BASE_URL}/matches/${matchId}/broadcast-access`,
+    )
+    .pipe(
+      map((access) =>
+        access.allowed ? true : router.createUrlTree(['/broadcast', matchId, 'access']),
+      ),
+      catchError((error: unknown) => {
+        if (error instanceof HttpErrorResponse && error.status === 403) {
+          return of(router.createUrlTree(['/broadcast', matchId, 'access']));
+        }
+        return of(router.createUrlTree(['/matches', matchId]));
+      }),
+    );
 };
