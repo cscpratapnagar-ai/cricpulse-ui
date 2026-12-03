@@ -45,13 +45,14 @@
           /><small>Controls the match structure.</small>
         </div>
         @if (form.format === 'CUSTOM') {
-          <label class="field"
-          ><span>Overs per innings</span>
-          <div class="input-wrap">
-            <input name="overs" type="number" min="1" [(ngModel)]="form.overs" /><em>Overs</em>
-          </div>
-          <small>Choose between 1 and 500 overs for a custom match.</small></label
-        >
+          <label class="field">
+            <span>Overs per innings</span>
+            <div class="input-wrap">
+              <input name="overs" type="number" min="1" max="500" [(ngModel)]="form.overs" />
+              <em>Overs</em>
+            </div>
+            <small>Choose between 1 and 500 overs for a custom match.</small>
+          </label>
         }
         <div class="team-section wide">
           <div class="section-label">
