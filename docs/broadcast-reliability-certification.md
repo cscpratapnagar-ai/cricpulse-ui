@@ -114,3 +114,17 @@ The OBS overlay now maintains an ordering baseline for the scorer's local Broadc
 - Automated component tests cover duplicate, stale, unversioned downgrade, and legacy sequence ordering cases.
 
 This remains client-side relay contract coverage; it does not replace the two-device and OBS network-interruption rehearsal in the manual certification matrix.
+
+
+## OBS browser-level broadcast-state recovery certification
+
+The Chromium suite now also injects a temporary HTTP 503 into the OBS overlay's first
+`/broadcast-state` request and verifies that the overlay retries and renders the recovered
+authoritative snapshot (team, runs/wickets, and over). This specifically closes the previous
+coverage gap where only the public match-centre score endpoint's first-request failure was
+tested.
+
+The scenario uses deterministic mocked HTTP responses. It verifies browser routing, retry,
+and overlay rendering; it does not simulate an actual broker outage, live STOMP reconnect,
+physical network packet loss, or a running OBS/vMix encoder. Those remain manual/staging
+certification items.
