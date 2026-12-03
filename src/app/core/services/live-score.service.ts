@@ -173,6 +173,7 @@ export class LiveScoreService {
       setConnectionState('CONNECTING');
 
       let subscription: StompSubscription | undefined;
+      let connectionGeneration = 0;
       const httpSubscriptions = new Subscription();
       let stopped = false;
       let lastEventVersion = 0;
@@ -272,6 +273,7 @@ export class LiveScoreService {
         connectionTimeout: 10000,
         onConnect: () => {
           if (stopped) return;
+          const generation = ++connectionGeneration;
           setConnectionState('CONNECTED');
           subscription?.unsubscribe();
           // Subscribe before recovery so no event can fall into the
@@ -281,7 +283,13 @@ export class LiveScoreService {
             (message: IMessage) => {
               try {
                 const score = JSON.parse(message.body) as LiveScore;
-                if (score?.inningsId !== inningsId) return;
+                if (
+                  stopped ||
+                  generation !== connectionGeneration ||
+                  score?.inningsId !== inningsId
+                ) {
+                  return;
+                }
 
                 const decision = decideLiveScoreFrame(score.eventVersion, lastEventVersion);
                 if (decision === 'ignore') return;
@@ -308,12 +316,20 @@ export class LiveScoreService {
         },
         onWebSocketError: () => {
           if (!stopped) {
+            connectionGeneration++;
+            subscription?.unsubscribe();
+            subscription = undefined;
             setConnectionState('RECONNECTING');
             reconcile();
           }
         },
         onWebSocketClose: () => {
-          if (!stopped) setConnectionState('RECONNECTING');
+          if (!stopped) {
+            connectionGeneration++;
+            subscription?.unsubscribe();
+            subscription = undefined;
+            setConnectionState('RECONNECTING');
+          }
         },
       });
 

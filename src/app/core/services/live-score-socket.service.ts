@@ -36,6 +36,7 @@ export class LiveScoreSocketService {
     if (!inningsId) return;
 
     const token = ++this.connectionToken;
+    let subscriptionGeneration = 0;
     this.disconnect(false);
     this.lastEventVersion = -1;
     this.lastSequenceNo = -1;
@@ -54,12 +55,15 @@ export class LiveScoreSocketService {
       debug: () => undefined,
       onConnect: () => {
         if (token !== this.connectionToken) return;
+        const generation = ++subscriptionGeneration;
+        this.subscription?.unsubscribe();
+        this.subscription = undefined;
         this.reconnectAttemptsSubject.next(0);
         this.stateSubject.next('CONNECTED');
         this.subscription = this.client?.subscribe(
           `/topic/innings/${inningsId}`,
           (message: IMessage) => {
-            if (token !== this.connectionToken) return;
+            if (token !== this.connectionToken || generation !== subscriptionGeneration) return;
             try {
               const payload = JSON.parse(message.body) as AuthoritativeLiveScoreEvent;
               if (payload?.inningsId !== inningsId) return;
@@ -98,10 +102,16 @@ export class LiveScoreSocketService {
       },
       onWebSocketError: () => {
         if (token !== this.connectionToken) return;
+        subscriptionGeneration++;
+        this.subscription?.unsubscribe();
+        this.subscription = undefined;
         this.stateSubject.next('RECONNECTING');
       },
       onWebSocketClose: () => {
         if (token !== this.connectionToken) return;
+        subscriptionGeneration++;
+        this.subscription?.unsubscribe();
+        this.subscription = undefined;
         this.reconnectAttemptsSubject.next(this.reconnectAttemptsSubject.value + 1);
         this.stateSubject.next('RECONNECTING');
       },

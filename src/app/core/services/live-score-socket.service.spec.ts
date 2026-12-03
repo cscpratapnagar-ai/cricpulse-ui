@@ -87,6 +87,47 @@ describe('LiveScoreSocketService', () => {
     expect(attempts).toBe(0);
   });
 
+  it('restores scorer subscription and rejects dropped-session callbacks', () => {
+    let activeClient: Client | undefined;
+    activateSpy.and.callFake(function (this: Client): void {
+      activeClient = this;
+      this.onConnect?.({} as IFrame);
+    });
+    const unsubscribeFirst = jasmine.createSpy('unsubscribe-first-session');
+    const unsubscribeSecond = jasmine.createSpy('unsubscribe-second-session');
+    subscribeSpy.and.returnValues(
+      {
+        id: 'first-session',
+        unsubscribe: unsubscribeFirst,
+      } as unknown as StompSubscription,
+      {
+        id: 'second-session',
+        unsubscribe: unsubscribeSecond,
+      } as unknown as StompSubscription,
+    );
+
+    service.connect('innings-a', onScore);
+    const oldHandler = subscribeSpy.calls.argsFor(0)[1] as (message: unknown) => void;
+    emit(oldHandler, { inningsId: 'innings-a', eventVersion: 10, runs: 10 });
+
+    activeClient!.onWebSocketClose?.({} as CloseEvent);
+    expect(unsubscribeFirst).toHaveBeenCalled();
+
+    activeClient!.onConnect?.({} as IFrame);
+    const recoveredHandler = subscribeSpy.calls.argsFor(1)[1] as (message: unknown) => void;
+    expect(subscribeSpy).toHaveBeenCalledTimes(2);
+    expect(subscribeSpy.calls.argsFor(1)[0]).toBe('/topic/innings/innings-a');
+
+    emit(oldHandler, { inningsId: 'innings-a', eventVersion: 99, runs: 99 });
+    emit(recoveredHandler, { inningsId: 'innings-a', eventVersion: 11, runs: 11 });
+
+    const deliveredRuns = onScore.calls
+      .allArgs()
+      .map(([value]) => (value as { runs: number }).runs);
+    expect(deliveredRuns).toEqual([10, 11]);
+    expect(unsubscribeSecond).not.toHaveBeenCalled();
+  });
+
   it('delivers only strictly newer authoritative versions', () => {
     const handler = connect();
 

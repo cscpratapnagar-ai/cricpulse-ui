@@ -128,3 +128,20 @@ The scenario uses deterministic mocked HTTP responses. It verifies browser routi
 and overlay rendering; it does not simulate an actual broker outage, live STOMP reconnect,
 physical network packet loss, or a running OBS/vMix encoder. Those remain manual/staging
 certification items.
+
+
+## STOMP reconnect subscription restoration and stale-session fencing
+
+The scorer socket and public viewer now explicitly invalidate callbacks from a dropped STOMP
+connection. On WebSocket error/close, the current subscription is released; when STOMP reconnects,
+the client re-subscribes to the same innings destination. Public viewers also request a fresh
+authoritative REST snapshot after the subscription is restored.
+
+Automated regression tests simulate a reconnect on the same STOMP client and verify:
+- the scorer re-subscribes to the authenticated innings destination;
+- the public viewer re-subscribes to the public innings destination and reconciles a REST snapshot;
+- callbacks captured by the dropped connection cannot inject a higher, stale-session event version;
+- current-session events continue from the recovered authoritative version without score rollback.
+
+These are deterministic STOMP client contract tests. They do not claim a live RabbitMQ outage,
+real packet loss, or physical multi-device/OBS staging rehearsal.
