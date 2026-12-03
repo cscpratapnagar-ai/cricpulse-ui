@@ -2,19 +2,11 @@ import { chromium, expect, test } from '@playwright/test';
 
 const baseUrl = process.env.CRICPULSE_BASE_URL;
 const matchId = process.env.CRICPULSE_MATCH_ID;
-const initialScoreText = process.env.CRICPULSE_INITIAL_SCORE;
-const expectedScoreText = process.env.CRICPULSE_EXPECTED_SCORE;
 const timeoutMs = Number(process.env.CRICPULSE_WAIT_TIMEOUT_MS || 300_000);
 
 function parseScore(value, label) {
-  const match = String(value || '')
-    .trim()
-    .match(/^(\d+)\s*\/\s*(\d+)$/);
-  if (!match) {
-    throw new Error(
-      label + ' must use runs/wickets format, for example 46/1',
-    );
-  }
+  const match = String(value || '').trim().match(/^(\d+)\s*\/\s*(\d+)$/);
+  if (!match) throw new Error(label + ' must use runs/wickets format, e.g. 46/1');
   return { runs: Number(match[1]), wickets: Number(match[2]) };
 }
 
@@ -22,25 +14,29 @@ function normalizeText(value) {
   return String(value || '').replace(/\s+/g, '');
 }
 
-function readMessageFrame(raw) {
-  const normalized = String(raw)
-    .replace(/\r\n/g, '\n')
-    .replace(/^\n+/, '');
-  if (!normalized.startsWith('MESSAGE\n')) return null;
-
-  const separator = normalized.indexOf('\n\n');
+function parseMessageFrame(raw) {
+  const frame = String(raw).replace(/\r\n/g, '\n').replace(/^\n+/, '');
+  if (!frame.startsWith('MESSAGE\n')) return null;
+  const separator = frame.indexOf('\n\n');
   if (separator < 0) return null;
 
-  const body = normalized.slice(separator + 2).split('\0', 1)[0].trim();
+  const body = frame.slice(separator + 2).split('\0', 1)[0].trim();
   if (!body) return null;
-
   try {
-    const payload = JSON.parse(body);
-    if (!Number.isFinite(Number(payload.eventVersion))) return null;
-    return payload;
+    const event = JSON.parse(body);
+    return Number.isFinite(Number(event.eventVersion)) ? event : null;
   } catch {
     return null;
   }
+}
+
+async function waitForScore(locator, score, message, timeout) {
+  await expect
+    .poll(
+      async () => normalizeText(await locator.innerText()),
+      { timeout, message, intervals: [250, 500, 1000, 2000] },
+    )
+    .toContain(score);
 }
 
 test(
@@ -50,11 +46,11 @@ test(
     expect(matchId, 'CRICPULSE_MATCH_ID is required').toBeTruthy();
 
     const initial = parseScore(
-      initialScoreText,
+      process.env.CRICPULSE_INITIAL_SCORE,
       'CRICPULSE_INITIAL_SCORE',
     );
     const expected = parseScore(
-      expectedScoreText,
+      process.env.CRICPULSE_EXPECTED_SCORE,
       'CRICPULSE_EXPECTED_SCORE',
     );
     expect(timeoutMs).toBeGreaterThan(0);
@@ -64,71 +60,45 @@ test(
       browser.newContext(),
       browser.newContext(),
     ]);
-    const pages = await Promise.all(
-      contexts.map((context) => context.newPage()),
-    );
+    const pages = await Promise.all(contexts.map((context) => context.newPage()));
     const received = pages.map(() => []);
     const startedAt = Date.now();
 
     try {
-      const snapshotResponse = await contexts[0].request.get(
-        new URL(
-          '/api/public/matches/' +
-            encodeURIComponent(matchId) +
-            '/broadcast-state',
-          baseUrl,
-        ).toString(),
+      const snapshotUrl = new URL(
+        '/api/public/matches/' + encodeURIComponent(matchId) + '/broadcast-state',
+        baseUrl,
       );
-      expect(
-        snapshotResponse.ok(),
-        'public broadcast-state endpoint must return HTTP 2xx',
-      ).toBeTruthy();
+      const response = await contexts[0].request.get(snapshotUrl.toString());
+      expect(response.ok(), 'broadcast-state must return HTTP 2xx').toBeTruthy();
 
-      const snapshot = await snapshotResponse.json();
-      const scoreRows = Array.isArray(snapshot.innings)
-        ? snapshot.innings
-        : [];
+      const snapshot = await response.json();
+      const scoreRows = Array.isArray(snapshot.innings) ? snapshot.innings : [];
       const currentScore = scoreRows
         .map((row) => row.score || row)
-        .filter(
-          (row) =>
-            row && Number.isFinite(Number(row.eventVersion)),
-        )
-        .sort(
-          (a, b) =>
-            Number(b.eventVersion) - Number(a.eventVersion),
-        )[0];
+        .filter((row) => row && Number.isFinite(Number(row.eventVersion)))
+        .sort((a, b) => Number(b.eventVersion) - Number(a.eventVersion))[0];
 
-      expect(
-        currentScore,
-        'broadcast snapshot must contain a versioned innings score',
-      ).toBeTruthy();
+      expect(currentScore, 'snapshot must contain a versioned innings score').toBeTruthy();
       expect(Number(currentScore.runs)).toBe(initial.runs);
       expect(Number(currentScore.wickets)).toBe(initial.wickets);
       const baselineVersion = Number(currentScore.eventVersion);
 
-      pages.forEach((page, pageIndex) => {
+      pages.forEach((page, index) => {
         page.on('websocket', (socket) => {
           if (!new URL(socket.url()).pathname.endsWith('/ws')) return;
           socket.on('framereceived', (frame) => {
-            const payload = readMessageFrame(frame);
-            if (payload) received[pageIndex].push(payload);
+            const event = parseMessageFrame(frame);
+            if (event) received[index].push(event);
           });
         });
       });
 
       await Promise.all([
-        pages[0].goto(
-          new URL(
-            '/match/' + encodeURIComponent(matchId),
-            baseUrl,
-          ).toString(),
-        ),
+        pages[0].goto(new URL('/match/' + encodeURIComponent(matchId), baseUrl).toString()),
         pages[1].goto(
           new URL(
-            '/broadcast/' +
-              encodeURIComponent(matchId) +
-              '/overlay?mode=strip',
+            '/broadcast/' + encodeURIComponent(matchId) + '/overlay?mode=strip',
             baseUrl,
           ).toString(),
         ),
@@ -136,88 +106,63 @@ test(
 
       const publicScore = pages[0].locator('.score');
       const obsScore = pages[1].locator('.legacy-score');
+      await waitForScore(
+        publicScore,
+        initial.runs + '/' + initial.wickets,
+        'Match Centre should load the initial score',
+        30_000,
+      );
+      await waitForScore(
+        obsScore,
+        initial.runs + '/' + initial.wickets,
+        'OBS overlay should load the initial score',
+        30_000,
+      );
 
-      await expect
-        .poll(
-          async () => normalizeText(await publicScore.innerText()),
-          {
-            timeout: 30_000,
-            message: 'public Match Centre should load the starting score',
-          },
-        )
-        .toContain(initial.runs + '/' + initial.wickets);
-
-      await expect
-        .poll(
-          async () => normalizeText(await obsScore.innerText()),
-          {
-            timeout: 30_000,
-            message: 'OBS overlay should load the starting score',
-          },
-        )
-        .toContain(initial.runs + '/' + initial.wickets);
-
-      await expect
-        .poll(
-          async () => normalizeText(await publicScore.innerText()),
-          {
-            timeout: timeoutMs,
-            message:
-              'waiting for the scorer to commit the expected score to Match Centre',
-            intervals: [250, 500, 1000, 2000],
-          },
-        )
-        .toContain(expected.runs + '/' + expected.wickets);
-
-      await expect
-        .poll(
-          async () => normalizeText(await obsScore.innerText()),
-          {
-            timeout: timeoutMs,
-            message:
-              'waiting for the same committed score to render in OBS overlay',
-            intervals: [250, 500, 1000, 2000],
-          },
-        )
-        .toContain(expected.runs + '/' + expected.wickets);
+      await waitForScore(
+        publicScore,
+        expected.runs + '/' + expected.wickets,
+        'waiting for the scorer to commit the expected score to Match Centre',
+        timeoutMs,
+      );
+      await waitForScore(
+        obsScore,
+        expected.runs + '/' + expected.wickets,
+        'waiting for the same score to render in OBS overlay',
+        timeoutMs,
+      );
 
       await expect
         .poll(
           () =>
-            received.every((messages) =>
-              messages.some(
-                (message) =>
-                  Number(message.eventVersion) > baselineVersion &&
-                  Number(message.runs) === expected.runs &&
-                  Number(message.wickets) === expected.wickets,
+            received.every((events) =>
+              events.some(
+                (event) =>
+                  Number(event.eventVersion) > baselineVersion &&
+                  Number(event.runs) === expected.runs &&
+                  Number(event.wickets) === expected.wickets,
               ),
             ),
           {
             timeout: timeoutMs,
-            message:
-              'both independent browsers must receive the live STOMP revision',
+            message: 'both browsers must receive the newer live STOMP event',
             intervals: [250, 500, 1000, 2000],
           },
         )
         .toBeTruthy();
 
-      const latestVersions = received.map((messages) =>
-        Math.max(
-          ...messages.map((message) => Number(message.eventVersion)),
-        ),
+      const versions = received.map((events) =>
+        Math.max(...events.map((event) => Number(event.eventVersion))),
       );
-      expect(latestVersions[0]).toBe(latestVersions[1]);
+      expect(versions[0]).toBe(versions[1]);
 
-      const latestEvents = received.map((messages, index) =>
-        messages.find(
-          (message) =>
-            Number(message.eventVersion) === latestVersions[index],
-        ),
+      const latest = received.map((events, index) =>
+        events.find((event) => Number(event.eventVersion) === versions[index]),
       );
-      expect(Number(latestEvents[0].runs)).toBe(expected.runs);
-      expect(Number(latestEvents[0].wickets)).toBe(expected.wickets);
-      expect(latestEvents[0].eventId).toBeTruthy();
-      expect(latestEvents[0].eventId).toBe(latestEvents[1].eventId);
+      expect(Number(latest[0].runs)).toBe(expected.runs);
+      expect(Number(latest[0].wickets)).toBe(expected.wickets);
+      expect(latest[0].eventId).toBeTruthy();
+      expect(latest[0].eventId).toBe(latest[1].eventId);
 
       console.log(
         JSON.stringify(
@@ -225,14 +170,13 @@ test(
             result: 'PASS',
             matchId,
             baselineVersion,
-            committedVersion: latestVersions[0],
+            committedVersion: versions[0],
             expectedScore: expected.runs + '/' + expected.wickets,
             publicViewerEvents: received[0].length,
             obsViewerEvents: received[1].length,
             bothIndependentViewersConverged: true,
             observedUpdateWaitMs: Date.now() - startedAt,
-            note:
-              'Observed wait time is an end-to-end test duration, not a production latency SLO.',
+            note: 'Observed wait is not a production latency SLO.',
           },
           null,
           2,
