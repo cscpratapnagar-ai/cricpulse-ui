@@ -9,6 +9,7 @@ import { ActivatedRoute, provideRouter } from '@angular/router';
 import { API_BASE_URL } from '../../../../core/config/api.config';
 import { BroadcastAccessComponent } from './broadcast-access.component';
 
+// prettier-ignore
 describe('BroadcastAccessComponent', () => {
   let http: HttpTestingController;
 
