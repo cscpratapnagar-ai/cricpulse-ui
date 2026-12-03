@@ -181,6 +181,39 @@ describe('BroadcastOverlayComponent browser runtime', () => {
     expect(component.broadcastError).toContain('Unable to load');
   });
 
+  it('retries the initial broadcast-state request with bounded backoff and recovers', fakeAsync(() => {
+    http.get.and.returnValues(
+      throwError(() => ({ status: 503 })) as never,
+      of({
+        match: {
+          id: 'match-1',
+          name: 'Recovered Match',
+          format: 'T20',
+          status: 'LIVE',
+          teamAId: 'team-a',
+          teamBId: 'team-b',
+          teamAName: 'Falcons',
+          teamBName: 'Titans',
+          currentInningsId: 'innings-1',
+        },
+        innings: [{ score, battingTeamId: 'team-a', bowlingTeamId: 'team-b' }],
+      }) as never,
+    );
+
+    const component = createOverlay();
+    expect(component.broadcastHealth).toBe('ERROR');
+    expect(http.get).toHaveBeenCalledTimes(1);
+
+    tick(999);
+    expect(http.get).toHaveBeenCalledTimes(1);
+    tick(1);
+
+    expect(http.get).toHaveBeenCalledTimes(2);
+    expect(component.broadcastHealth).toBe('LIVE');
+    expect(component.match?.name).toBe('Recovered Match');
+    expect(component.broadcastError).toBeNull();
+  }));
+
   it('loads the public match state and renders a live transparent scorebug', () => {
     createOverlay();
 
