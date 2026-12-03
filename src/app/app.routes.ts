@@ -31,6 +31,7 @@ import { PublicTournamentComponent } from './features/public/pages/tournament/pu
 import { BroadcastOverlayComponent } from './features/broadcast/pages/overlay/broadcast-overlay.component';
 import { BroadcastControlComponent } from './features/broadcast/pages/control/broadcast-control.component';
 import { BroadcastAccessComponent } from './features/broadcast/pages/access/broadcast-access.component';
+import { BroadcastStaffManagerComponent } from './features/broadcast/pages/control/broadcast-staff-manager.component';
 import { ObsSceneControllerComponent } from './features/broadcast/pages/obs-scene-controller/obs-scene-controller.component';
 import { SettingsComponent } from './features/settings/pages/settings/settings.component';
 import { NotFoundComponent } from './features/system/pages/not-found/not-found.component';
@@ -140,6 +141,11 @@ export const routes: Routes = [
   {
     path: 'broadcast/:id/access',
     component: BroadcastAccessComponent,
+    canActivate: [authGuard],
+  },
+  {
+    path: 'broadcast/:id/team',
+    component: BroadcastStaffManagerComponent,
     canActivate: [authGuard],
   },
   {
