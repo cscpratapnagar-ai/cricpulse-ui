@@ -30,6 +30,7 @@ import { PublicLiveScoreComponent } from './features/public/pages/live-score/pub
 import { PublicTournamentComponent } from './features/public/pages/tournament/public-tournament.component';
 import { BroadcastOverlayComponent } from './features/broadcast/pages/overlay/broadcast-overlay.component';
 import { BroadcastControlComponent } from './features/broadcast/pages/control/broadcast-control.component';
+import { BroadcastAccessComponent } from './features/broadcast/pages/access/broadcast-access.component';
 import { ObsSceneControllerComponent } from './features/broadcast/pages/obs-scene-controller/obs-scene-controller.component';
 import { SettingsComponent } from './features/settings/pages/settings/settings.component';
 import { NotFoundComponent } from './features/system/pages/not-found/not-found.component';
@@ -136,6 +137,11 @@ export const routes: Routes = [
   { path: 'tournament/:id', component: PublicTournamentComponent },
   { path: 'live/:id', redirectTo: 'match/:id', pathMatch: 'full' },
   { path: 'broadcast/:id/overlay', component: BroadcastOverlayComponent },
+  {
+    path: 'broadcast/:id/access',
+    component: BroadcastAccessComponent,
+    canActivate: [authGuard],
+  },
   {
     path: 'broadcast/:id/control',
     component: BroadcastControlComponent,
