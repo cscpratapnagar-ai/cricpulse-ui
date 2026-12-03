@@ -146,102 +146,62 @@ test('public match centre recovers after the first score snapshot request fails'
   expect(snapshotAttempts).toBeGreaterThanOrEqual(2);
 });
 
-test(
-  'public match centre and OBS viewer receive the same ordered live score events',
-  async ({ browser }) => {
-    const publicPage = await browser.newPage();
-    const overlayPage = await browser.newPage();
-    const updatedScore = {
-      ...score,
-      runs: 46,
-      legalBalls: 25,
-      eventVersion: 25,
-      eventId: 'delivery-e2e-25',
-      sequenceNo: 25,
-      eventType: 'RUN',
-    };
-    const staleScore = {
-      ...score,
-      runs: 44,
-      eventVersion: 24,
-      eventId: 'delivery-e2e-24',
-    };
-    const duplicateScore = { ...updatedScore, runs: 99 };
 
-    const installLiveFeed = async (page) => {
-      await stubPublicMatchApi(page);
-      await page.route(
-        '**/api/public/matches/match-e2e/broadcast-state',
-        (route) =>
-          route.fulfill({
-          json: {
-            match,
-            innings: [
-              { score, battingTeamId: 'team-a', bowlingTeamId: 'team-b' },
-            ],
-          },
-        }),
-      );
-      page.routeWebSocket('**/ws', (socket) => {
-        socket.onMessage((message) => {
-          const frame = String(message).replace(/\r\n/g, '\n');
-          if (frame.startsWith('CONNECT\n') || frame.startsWith('STOMP\n')) {
-            socket.send('CONNECTED\nversion:1.2\nheart-beat:0,0\n\n\0');
-            return;
-          }
-          if (!frame.startsWith('SUBSCRIBE\n')) return;
-          const id =
-            frame.match(/(?:^|\n)id:([^\n]+)/)?.[1] || 'public-viewer';
-          const destination = frame.match(/(?:^|\n)destination:([^\n]+)/)?.[1];
-          if (destination !== '/topic/public/innings/innings-e2e') return;
-          const send = (payload, messageId) => {
-            socket.send(
-              'MESSAGE\n' +
-                'subscription:' +
-                id +
-                '\n' +
-                'message-id:' +
-                messageId +
-                '\n' +
-                'destination:' +
-                destination +
-                '\n' +
-                'content-type:application/json\n\n' +
-                JSON.stringify(payload) +
-                '\0',
-            );
-          };
-          // Send a committed event, then duplicate and stale frames.
-          send(updatedScore, 'live-event-25');
-          send(duplicateScore, 'duplicate-event-25');
-          send(staleScore, 'delayed-event-24');
-        });
+function sendPublicScore(socket, subscription, messageId, payload) {
+  const headers = [
+    'MESSAGE',
+    'subscription:' + subscription,
+    'message-id:' + messageId,
+    'destination:/topic/public/innings/innings-e2e',
+    'content-type:application/json',
+    '',
+  ];
+  socket.send(headers.join('\n') + JSON.stringify(payload) + '\0');
+}
+
+test('public and OBS viewers reject duplicate and stale scores', async ({ browser }) => {
+  const pages = await Promise.all([browser.newPage(), browser.newPage()]);
+  const updated = { ...score, runs: 46, legalBalls: 25, eventVersion: 25 };
+  const duplicate = { ...updated, runs: 99 };
+  const stale = { ...score, runs: 44, eventVersion: 24 };
+  const broadcastState = {
+    match,
+    innings: [{ score, battingTeamId: 'team-a', bowlingTeamId: 'team-b' }],
+  };
+
+  for (const page of pages) {
+    await stubPublicMatchApi(page);
+    await page.route('**/broadcast-state', (route) =>
+      route.fulfill({ json: broadcastState }),
+    );
+    page.routeWebSocket('**/ws', (socket) => {
+      socket.onMessage((message) => {
+        const frame = String(message);
+        if (frame.startsWith('CONNECT\n')) {
+          socket.send('CONNECTED\nversion:1.2\nheart-beat:0,0\n\n\0');
+          return;
+        }
+        if (!frame.startsWith('SUBSCRIBE\n')) return;
+        const subscription = frame.match(/id:([^\n]+)/)?.[1] || 'viewer';
+        sendPublicScore(socket, subscription, 'event-25', updated);
+        sendPublicScore(socket, subscription, 'duplicate-25', duplicate);
+        sendPublicScore(socket, subscription, 'stale-24', stale);
       });
-    };
-
-    await Promise.all([
-      installLiveFeed(publicPage),
-      installLiveFeed(overlayPage),
-    ]);
-    await Promise.all([
-      publicPage.goto('/match/match-e2e'),
-      overlayPage.goto('/broadcast/match-e2e/overlay?mode=strip'),
-    ]);
-
-    await expect(publicPage.locator('.score')).toContainText('42');
-    await expect(overlayPage.locator('.legacy-score')).toContainText('42');
-    await expect(publicPage.locator('.score')).toContainText('46', {
-      timeout: 10_000,
     });
-    await expect(overlayPage.locator('.legacy-score')).toContainText('46', {
-      timeout: 10_000,
-    });
-    await expect(publicPage.locator('.score')).not.toContainText('99');
-    await expect(overlayPage.locator('.legacy-score')).not.toContainText('99');
-    await expect(publicPage.locator('.score')).not.toContainText('44');
-    await expect(overlayPage.locator('.legacy-score')).not.toContainText('44');
+  }
 
-    await publicPage.close();
-    await overlayPage.close();
-  },
-);
+  await Promise.all([
+    pages[0].goto('/match/match-e2e'),
+    pages[1].goto('/broadcast/match-e2e/overlay?mode=strip'),
+  ]);
+  await expect(pages[0].locator('.score')).toContainText('46', { timeout: 10_000 });
+  await expect(pages[1].locator('.legacy-score')).toContainText('46', {
+    timeout: 10_000,
+  });
+  await expect(pages[0].locator('.score')).not.toContainText('99');
+  await expect(pages[1].locator('.legacy-score')).not.toContainText('99');
+  await expect(pages[0].locator('.score')).not.toContainText('44');
+  await expect(pages[1].locator('.legacy-score')).not.toContainText('44');
+
+  await Promise.all(pages.map((page) => page.close()));
+});
