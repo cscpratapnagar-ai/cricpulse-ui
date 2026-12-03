@@ -1,12 +1,18 @@
+// prettier-ignore
 import {
   HttpTestingController,
   provideHttpClientTesting,
 } from '@angular/common/http/testing';
+// prettier-ignore
 import { provideHttpClient } from '@angular/common/http';
+// prettier-ignore
 import { TestBed } from '@angular/core/testing';
+// prettier-ignore
 import { ActivatedRoute, provideRouter } from '@angular/router';
 
+// prettier-ignore
 import { API_BASE_URL } from '../../../../core/config/api.config';
+// prettier-ignore
 import { BroadcastAccessComponent } from './broadcast-access.component';
 
 // prettier-ignore
