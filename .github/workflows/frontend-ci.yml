@@ -36,8 +36,11 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Validate OBS local relay syntax
-        run: python -m py_compile tools/obs-local-relay.py
+      - name: Validate OBS local relay and live broadcast E2E syntax
+        run: |
+          python -m py_compile tools/obs-local-relay.py
+          node --check scripts/e2e/live-backend.spec.mjs
+          node --check scripts/e2e/live-backend.config.mjs
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
