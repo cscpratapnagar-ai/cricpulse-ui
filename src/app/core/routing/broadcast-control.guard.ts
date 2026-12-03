@@ -1,9 +1,14 @@
-import { HttpErrorResponse, HttpClient } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { ActivatedRouteSnapshot, CanActivateFn, Router } from '@angular/router';
 import { catchError, map, of } from 'rxjs';
 
 import { API_BASE_URL } from '../config/api.config';
+
+interface BroadcastAccessCheck {
+  matchId: string;
+  allowed: boolean;
+}
 
 export const canAccessBroadcastControl: CanActivateFn = (route: ActivatedRouteSnapshot) => {
   const http = inject(HttpClient);
@@ -14,19 +19,13 @@ export const canAccessBroadcastControl: CanActivateFn = (route: ActivatedRouteSn
     return router.createUrlTree(['/matches']);
   }
 
-  return http
-    .get<{ matchId: string; allowed: boolean }>(
-      `${API_BASE_URL}/matches/${matchId}/broadcast-access`,
-    )
-    .pipe(
-      map((access) =>
-        access.allowed ? true : router.createUrlTree(['/broadcast', matchId, 'access']),
-      ),
-      catchError((error: unknown) => {
-        if (error instanceof HttpErrorResponse && error.status === 403) {
-          return of(router.createUrlTree(['/broadcast', matchId, 'access']));
-        }
-        return of(router.createUrlTree(['/matches', matchId]));
-      }),
-    );
+  return http.get<BroadcastAccessCheck>(`${API_BASE_URL}/matches/${matchId}/broadcast-access`).pipe(
+    map((access) => (access.allowed ? true : router.createUrlTree(['/broadcast', matchId, 'access']))),
+    catchError((error: unknown) => {
+      if (error instanceof HttpErrorResponse && error.status === 403) {
+        return of(router.createUrlTree(['/broadcast', matchId, 'access']));
+      }
+      return of(router.createUrlTree(['/matches', matchId]));
+    }),
+  );
 };
