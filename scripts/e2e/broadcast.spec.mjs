@@ -94,7 +94,9 @@ test('OBS broadcast overlay renders the same public innings snapshot', async ({ 
   await expect(page.locator('.legacy-over')).toContainText('4.0');
 });
 
-test('OBS overlay recovers after the first broadcast-state snapshot request fails', async ({ page }) => {
+test('OBS overlay recovers after the first broadcast-state snapshot request fails', async ({
+  page,
+}) => {
   let snapshotAttempts = 0;
   await stubPublicMatchApi(page);
   await page.route('**/api/public/matches/match-e2e/broadcast-state', (route) => {
