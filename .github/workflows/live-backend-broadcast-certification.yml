@@ -1,0 +1,72 @@
+name: Live Backend Broadcast Certification
+
+on:
+  workflow_dispatch:
+    inputs:
+      base_url:
+        description: Staging frontend origin, for example https://staging.cricpulse.in
+        required: true
+        type: string
+      match_id:
+        description: Live match ID to observe
+        required: true
+        type: string
+      initial_score:
+        description: Current score before the scoring action, runs/wickets (for example 42/1)
+        required: true
+        type: string
+      expected_score:
+        description: Score to record after this workflow starts, runs/wickets (for example 46/1)
+        required: true
+        type: string
+      wait_timeout_ms:
+        description: Maximum wait for the live scoring action
+        required: true
+        default: '300000'
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  live-browser-certification:
+    name: Real backend to Match Centre and OBS browser parity
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22.22.3'
+
+      - name: Install isolated Playwright runner
+        run: npm install --no-save --ignore-scripts --no-audit --no-fund @playwright/test@1.56.1
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Verify live certification inputs
+        env:
+          CRICPULSE_BASE_URL: ${{ inputs.base_url }}
+          CRICPULSE_MATCH_ID: ${{ inputs.match_id }}
+          CRICPULSE_INITIAL_SCORE: ${{ inputs.initial_score }}
+          CRICPULSE_EXPECTED_SCORE: ${{ inputs.expected_score }}
+          CRICPULSE_WAIT_TIMEOUT_MS: ${{ inputs.wait_timeout_ms }}
+        run: |
+          node -e "new URL(process.env.CRICPULSE_BASE_URL); if (!/^[A-Za-z0-9-]+$/.test(process.env.CRICPULSE_MATCH_ID)) process.exit(1)"
+          node -e "for (const key of ['CRICPULSE_INITIAL_SCORE','CRICPULSE_EXPECTED_SCORE']) if (!/^\\d+\\s*\\/\\s*\\d+$/.test(process.env[key])) process.exit(1)"
+          node -e "if (!/^\\d+$/.test(process.env.CRICPULSE_WAIT_TIMEOUT_MS) || Number(process.env.CRICPULSE_WAIT_TIMEOUT_MS) < 10000 || Number(process.env.CRICPULSE_WAIT_TIMEOUT_MS) > 600000) process.exit(1)"
+
+      - name: Observe live score transition in two independent browser contexts
+        env:
+          CRICPULSE_BASE_URL: ${{ inputs.base_url }}
+          CRICPULSE_MATCH_ID: ${{ inputs.match_id }}
+          CRICPULSE_INITIAL_SCORE: ${{ inputs.initial_score }}
+          CRICPULSE_EXPECTED_SCORE: ${{ inputs.expected_score }}
+          CRICPULSE_WAIT_TIMEOUT_MS: ${{ inputs.wait_timeout_ms }}
+        run: npx playwright test --config scripts/e2e/live-backend.config.mjs

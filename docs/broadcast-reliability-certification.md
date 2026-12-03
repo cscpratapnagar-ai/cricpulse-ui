@@ -180,3 +180,18 @@ The simulated STOMP publisher uses the protocol's required blank-line header/bod
 ### Browser WebSocket isolation
 
 The independent public viewer/OBS browser scenario intercepts the STOMP `/ws` endpoint independent of host, so the test cannot reach a configured remote deployment. The overlay's optional local OBS relay endpoint (`127.0.0.1:8765/ws`) is isolated separately and does not participate in this authoritative public-feed assertion. Both pages receive their own STOMP connection and subscription; each receives the same version-25 event followed by a conflicting duplicate and a delayed version-24 event.
+
+
+## Live backend-to-browser certification workflow
+
+A separate manual GitHub Actions workflow, **Live Backend Broadcast Certification**, now provides a real staging check instead of relying only on the mocked Chromium fixtures above.
+
+1. Open the workflow in GitHub Actions and start it while the selected match is still at the supplied initial score.
+2. Provide the staging frontend origin, match ID, initial score, and expected score.
+3. After the workflow starts and both browser pages load, record the scoring action in the real scorer.
+4. The runner opens two isolated Chromium contexts: public Match Centre and the OBS strip overlay. It reads the initial public broadcast snapshot, captures each browser's real STOMP frames, and waits for both pages to render the expected committed score.
+5. It requires both browsers to receive the same newer event version and event ID, and checks that the received score matches the expected runs/wickets.
+
+The workflow is read-only against public match endpoints; it does not create a match, score a delivery, or require scorer credentials. It must be run against a live staging deployment and an operator must perform the scoring action while it is waiting. It is not part of normal pull-request CI because a real live match and a timed operator action are required. The ordinary frontend CI syntax-checks the test and config files.
+
+The reported update wait duration is an end-to-end test observation, not a production latency SLO. This workflow does not certify OBS/vMix capture output, physical mobile devices, network packet loss, or broker failover; the backend CI and staging operator matrix cover those separate boundaries.
