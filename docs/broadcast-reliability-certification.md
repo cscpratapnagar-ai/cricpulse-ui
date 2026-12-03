@@ -161,3 +161,5 @@ fixtures are deterministic; it is not a live RabbitMQ/backend scoring integratio
 CI separately covers real API/PostgreSQL/STOMP publication and network recovery. A combined
 staging rehearsal with physical scorer, two viewer devices, and OBS/vMix remains required
 before production certification.
+
+The two-page browser test uses isolated browser contexts, so cookies, local storage, and WebSocket sessions are not shared between the public Match Centre and OBS overlay consumers.
