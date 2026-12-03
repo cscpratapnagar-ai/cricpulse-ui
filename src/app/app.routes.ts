@@ -6,7 +6,6 @@ import { AnalyticsComponent } from './features/analytics/pages/analytics/analyti
 import { LeaderboardsComponent } from './features/analytics/pages/leaderboards/leaderboards.component';
 import { LoginComponent } from './features/auth/pages/login/login.component';
 import { SignupComponent } from './features/auth/pages/signup/signup.component';
-import { ForgotPasswordComponent } from './features/auth/pages/forgot-password/forgot-password.component';
 import { ResetPasswordComponent } from './features/auth/pages/reset-password/reset-password.component';
 import { LiveCenterComponent } from './features/live/pages/live-center/live-center.component';
 import { LiveMatchEntryComponent } from './features/live/pages/live-match-entry/live-match-entry.component';
@@ -131,7 +130,7 @@ export const routes: Routes = [
   { path: '', component: LandingComponent },
   { path: 'login', component: LoginComponent },
   { path: 'signup', component: SignupComponent },
-  { path: 'forgot-password', component: ForgotPasswordComponent },
+  { path: 'forgot-password', redirectTo: 'reset-password', pathMatch: 'full' },
   { path: 'reset-password', component: ResetPasswordComponent },
   { path: 'match/:id', component: PublicLiveScoreComponent },
   {
