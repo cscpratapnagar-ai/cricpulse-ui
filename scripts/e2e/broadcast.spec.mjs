@@ -161,7 +161,8 @@ function sendPublicScore(socket, subscription, messageId, payload) {
 
 // prettier-ignore
 test('public and OBS viewers reject duplicate and stale scores', async ({ browser }) => {
-  const pages = await Promise.all([browser.newPage(), browser.newPage()]);
+  const contexts = await Promise.all([browser.newContext(), browser.newContext()]);
+  const pages = await Promise.all(contexts.map((context) => context.newPage()));
   const updated = { ...score, runs: 46, legalBalls: 25, eventVersion: 25 };
   const duplicate = { ...updated, runs: 99 };
   const stale = { ...score, runs: 44, eventVersion: 24 };
@@ -196,7 +197,10 @@ test('public and OBS viewers reject duplicate and stale scores', async ({ browse
     await page.route('**/broadcast-state', (route) =>
       route.fulfill({ json: broadcastState }),
     );
-    page.routeWebSocket('**/ws', (socket) => {
+    // Register at context scope before navigation so the STOMP upgrade is
+    // intercepted before Angular's dev-server /ws proxy can see it.
+    const context = page.context();
+    context.routeWebSocket('**/ws', (socket) => {
       // The overlay also opens its optional local OBS relay at :8765/ws.
       // Leave that local-only channel idle; only the app's STOMP feed gets frames.
       if (socket.url().includes(':8765/')) return;
@@ -231,5 +235,5 @@ test('public and OBS viewers reject duplicate and stale scores', async ({ browse
   await expect(pages[0].locator('.score')).not.toContainText('44');
   await expect(pages[1].locator('.legacy-score')).not.toContainText('44');
 
-  await Promise.all(pages.map((page) => page.close()));
+  await Promise.all(contexts.map((context) => context.close()));
 });
