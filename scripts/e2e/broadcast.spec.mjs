@@ -171,11 +171,14 @@ test('public and OBS viewers reject duplicate and stale scores', async ({ browse
   };
 
   for (const page of pages) {
+    await page.addInitScript(() => {
+      globalThis.__CRICPULSE_CONFIG__ = { wsOrigin: 'ws://127.0.0.1:4200' };
+    });
     await stubPublicMatchApi(page);
     await page.route('**/broadcast-state', (route) =>
       route.fulfill({ json: broadcastState }),
     );
-    page.routeWebSocket('**/ws', (socket) => {
+    page.routeWebSocket('ws://127.0.0.1:4200/ws', (socket) => {
       socket.onMessage((message) => {
         const frame = String(message);
         if (frame.startsWith('CONNECT\n')) {
