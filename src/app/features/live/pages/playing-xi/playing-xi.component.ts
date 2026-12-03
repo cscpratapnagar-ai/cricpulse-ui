@@ -152,15 +152,15 @@ export class PlayingXiV2Component {
     }
   }
   isCaptainRole(role: string) {
-    return ['Captain', 'TEAM_Captain'].includes((role || '').trim().toUpperCase());
+    return ['CAPTAIN', 'TEAM_CAPTAIN'].includes((role || '').trim().toUpperCase());
   }
   isViceCaptainRole(role: string) {
-    return ['VICE_Captain', 'VICE-Captain', 'TEAM_VICE_Captain'].includes(
+    return ['VICE_CAPTAIN', 'VICE-CAPTAIN', 'TEAM_VICE_CAPTAIN'].includes(
       (role || '').trim().toUpperCase(),
     );
   }
   isWicketKeeperRole(role: string) {
-    return ['WICKET_Wicketkeeper', 'WICKET-Wicketkeeper', 'Wicketkeeper', 'WK'].includes(
+    return ['WICKET_KEEPER', 'WICKET-KEEPER', 'WICKETKEEPER', 'KEEPER', 'WK'].includes(
       (role || '').trim().toUpperCase(),
     );
   }
