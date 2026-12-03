@@ -131,6 +131,8 @@ export class BroadcastOverlayComponent implements OnDestroy {
   private autoTimer: ReturnType<typeof setTimeout> | undefined;
   private refreshTimer: ReturnType<typeof setInterval> | undefined;
   private refreshInFlight = false;
+  private refreshRetryTimer?: ReturnType<typeof setTimeout>;
+  private refreshRetryAttempt = 0;
   private matchStartSponsorRequested = false;
   broadcastError: string | null = null;
   broadcastHealth: 'CONNECTING' | 'LIVE' | 'LOCAL' | 'STALE' | 'ERROR' = 'CONNECTING';
@@ -211,6 +213,7 @@ export class BroadcastOverlayComponent implements OnDestroy {
     this.localScore$.complete();
     if (this.autoTimer) clearTimeout(this.autoTimer);
     if (this.refreshTimer) clearInterval(this.refreshTimer);
+    if (this.refreshRetryTimer) clearTimeout(this.refreshRetryTimer);
   }
 
   private acceptLocalScoreMessage(message: any): void {
@@ -341,6 +344,16 @@ export class BroadcastOverlayComponent implements OnDestroy {
     }, delay);
   }
 
+  private scheduleBroadcastStateRetry(): void {
+    if (this.destroyed || this.refreshRetryTimer) return;
+    const delay = Math.min(1000 * 2 ** this.refreshRetryAttempt, 10000);
+    this.refreshRetryAttempt = Math.min(this.refreshRetryAttempt + 1, 4);
+    this.refreshRetryTimer = setTimeout(() => {
+      this.refreshRetryTimer = undefined;
+      this.refreshBroadcastState();
+    }, delay);
+  }
+
   private refreshBroadcastState() {
     // Polling is background work: never flash the app-wide loading screen in OBS.
     // Also prevent slow requests from stacking up behind the 2-second poll timer.
@@ -408,6 +421,9 @@ export class BroadcastOverlayComponent implements OnDestroy {
       .pipe(finalize(() => (this.refreshInFlight = false)))
       .subscribe({
         next: (state) => {
+          this.refreshRetryAttempt = 0;
+          if (this.refreshRetryTimer) clearTimeout(this.refreshRetryTimer);
+          this.refreshRetryTimer = undefined;
           this.broadcastError = null;
           this.broadcastHealth = 'LIVE';
           this.match = state.match;
@@ -468,6 +484,7 @@ export class BroadcastOverlayComponent implements OnDestroy {
             error?.status === 404
               ? 'Broadcast state is not available on the running backend. Restart the backend on the latest main branch.'
               : 'Unable to load this match broadcast state.';
+          if (error?.status !== 404) this.scheduleBroadcastStateRetry();
         },
       });
   }

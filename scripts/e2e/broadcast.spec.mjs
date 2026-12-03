@@ -94,6 +94,38 @@ test('OBS broadcast overlay renders the same public innings snapshot', async ({ 
   await expect(page.locator('.legacy-over')).toContainText('4.0');
 });
 
+test('OBS overlay recovers after the first broadcast-state snapshot request fails', async ({
+  page,
+}) => {
+  let snapshotAttempts = 0;
+  await stubPublicMatchApi(page);
+  // Make the fallback match lookup fail too, so this scenario exercises the
+  // bounded broadcast-state retry instead of recovering via the fallback REST path.
+  await page.route('**/api/public/matches/match-e2e', (route) =>
+    route.fulfill({ status: 503, contentType: 'application/json', body: '{}' }),
+  );
+  await page.route('**/api/public/matches/match-e2e/broadcast-state', (route) => {
+    snapshotAttempts += 1;
+    if (snapshotAttempts === 1) {
+      return route.fulfill({ status: 503, contentType: 'application/json', body: '{}' });
+    }
+    return route.fulfill({
+      json: {
+        match,
+        innings: [{ score, battingTeamId: 'team-a', bowlingTeamId: 'team-b' }],
+      },
+    });
+  });
+
+  await page.goto('/broadcast/match-e2e/overlay?mode=strip');
+
+  await expect(page.locator('.legacy-team')).toContainText('Falcons', { timeout: 12_000 });
+  await expect(page.locator('.legacy-score')).toContainText('42');
+  await expect(page.locator('.legacy-score')).toContainText('/1');
+  await expect(page.locator('.legacy-over')).toContainText('4.0');
+  expect(snapshotAttempts).toBeGreaterThanOrEqual(2);
+});
+
 test('public match centre recovers after the first score snapshot request fails', async ({
   page,
 }) => {
