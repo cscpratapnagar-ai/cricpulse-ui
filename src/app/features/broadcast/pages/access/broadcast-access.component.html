@@ -107,6 +107,11 @@
       }
 
       <div class="actions">
+        @if (status.canManageStaff) {
+          <a class="secondary" [routerLink]="['/broadcast', matchId, 'team']">
+            Manage broadcast operators
+          </a>
+        }
         @if (status.allowed) {
           <a
             class="primary"
