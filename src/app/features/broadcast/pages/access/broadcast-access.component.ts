@@ -11,6 +11,7 @@ interface BroadcastAccessStatus {
   allowed: boolean;
 }
 
+// prettier-ignore
 @Component({
   selector: 'app-broadcast-access',
   standalone: true,
