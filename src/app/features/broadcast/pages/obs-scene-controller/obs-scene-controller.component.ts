@@ -74,6 +74,14 @@ interface ScenePreset {
   sceneName: string;
 }
 
+interface ObsConnectionProfile {
+  id: string;
+  name: string;
+  protocol: 'ws' | 'wss';
+  host: string;
+  port: string;
+}
+
 @Component({
   selector: 'app-obs-scene-controller',
   standalone: true,
@@ -92,6 +100,10 @@ export class ObsSceneControllerComponent implements OnDestroy {
   host = '127.0.0.1';
   port = '4455';
   password = '';
+  connectionProfiles: ObsConnectionProfile[] = [];
+  selectedConnectionProfileId = '';
+  newConnectionProfileName = '';
+  private readonly connectionProfilesKey = `cricpulse.obs-connection-profiles.${this.matchId}`;
   scenes: ObsScene[] = [];
   currentScene = '';
   selectedScene = '';
@@ -192,6 +204,7 @@ export class ObsSceneControllerComponent implements OnDestroy {
   private readonly automationLastTriggeredAt = new Map<AutomationEvent, number>();
 
   constructor() {
+    this.loadConnectionProfiles();
     this.loadPreferences();
     if (this.automationEnabled) this.startAutomationFeeds();
     this.obsSubscriptions.add(
@@ -256,6 +269,101 @@ export class ObsSceneControllerComponent implements OnDestroy {
 
   get connectionUrl(): string {
     return `${this.protocol}://${this.host.trim() || '127.0.0.1'}:${this.port.trim() || '4455'}`;
+  }
+
+  saveConnectionProfile(): void {
+    const name = this.newConnectionProfileName.trim().slice(0, 40);
+    const host = this.host.trim();
+    const port = this.port.trim();
+    if (!name) {
+      this.error = 'Enter a profile name before saving.';
+      return;
+    }
+    if (!this.isValidConnectionTarget(host, port)) {
+      this.error = 'Enter a valid OBS host and port (1–65535) before saving.';
+      return;
+    }
+    const existing = this.connectionProfiles.find(
+      (profile) => profile.name.toLocaleLowerCase() === name.toLocaleLowerCase(),
+    );
+    const profile: ObsConnectionProfile = {
+      id: existing?.id || `obs-profile-${Date.now()}`,
+      name,
+      protocol: this.protocol,
+      host,
+      port,
+    };
+    this.connectionProfiles = existing
+      ? this.connectionProfiles.map((item) => (item.id === existing.id ? profile : item))
+      : [...this.connectionProfiles, profile];
+    this.selectedConnectionProfileId = profile.id;
+    this.newConnectionProfileName = '';
+    this.persistConnectionProfiles();
+    this.error = '';
+    this.notice = `Connection profile “${name}” saved. Passwords are never stored.`;
+  }
+
+  applyConnectionProfile(profileId: string): void {
+    const profile = this.connectionProfiles.find((item) => item.id === profileId);
+    if (!profile) return;
+    this.protocol = profile.protocol;
+    this.host = profile.host;
+    this.port = profile.port;
+    this.password = '';
+    this.selectedConnectionProfileId = profile.id;
+    this.error = '';
+    this.notice = `Loaded “${profile.name}”. Enter the OBS password again if required.`;
+  }
+
+  deleteConnectionProfile(): void {
+    const profile = this.connectionProfiles.find(
+      (item) => item.id === this.selectedConnectionProfileId,
+    );
+    if (!profile) return;
+    this.connectionProfiles = this.connectionProfiles.filter((item) => item.id !== profile.id);
+    this.selectedConnectionProfileId = '';
+    this.persistConnectionProfiles();
+    this.notice = `Connection profile “${profile.name}” deleted.`;
+  }
+
+  private loadConnectionProfiles(): void {
+    try {
+      const saved = JSON.parse(localStorage.getItem(this.connectionProfilesKey) || '[]') as unknown;
+      if (!Array.isArray(saved)) return;
+      this.connectionProfiles = saved
+        .filter(
+          (item): item is ObsConnectionProfile =>
+            !!item &&
+            typeof item.id === 'string' &&
+            typeof item.name === 'string' &&
+            (item.protocol === 'ws' || item.protocol === 'wss') &&
+            typeof item.host === 'string' &&
+            typeof item.port === 'string' &&
+            this.isValidConnectionTarget(item.host, item.port),
+        )
+        .slice(0, 12);
+    } catch {
+      this.connectionProfiles = [];
+    }
+  }
+
+  private persistConnectionProfiles(): void {
+    try {
+      localStorage.setItem(this.connectionProfilesKey, JSON.stringify(this.connectionProfiles));
+    } catch {
+      this.error = 'Could not save connection profiles in this browser.';
+    }
+  }
+
+  private isValidConnectionTarget(host: string, port: string): boolean {
+    const parsedPort = Number(port);
+    return (
+      !!host &&
+      !/[\\s/:?#@]/.test(host) &&
+      Number.isInteger(parsedPort) &&
+      parsedPort >= 1 &&
+      parsedPort <= 65535
+    );
   }
 
   async connect(): Promise<void> {
