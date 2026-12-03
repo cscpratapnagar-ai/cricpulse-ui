@@ -147,7 +147,7 @@ test('public match centre recovers after the first score snapshot request fails'
 });
 
 test(
-  'public match centre and independent OBS viewer receive the same ordered live score events',
+  'public match centre and OBS viewer receive the same ordered live score events',
   async ({ browser }) => {
     const publicPage = await browser.newPage();
     const overlayPage = await browser.newPage();
@@ -170,11 +170,15 @@ test(
 
     const installLiveFeed = async (page) => {
       await stubPublicMatchApi(page);
-      await page.route('**/api/public/matches/match-e2e/broadcast-state', (route) =>
-        route.fulfill({
+      await page.route(
+        '**/api/public/matches/match-e2e/broadcast-state',
+        (route) =>
+          route.fulfill({
           json: {
             match,
-            innings: [{ score, battingTeamId: 'team-a', bowlingTeamId: 'team-b' }],
+            innings: [
+              { score, battingTeamId: 'team-a', bowlingTeamId: 'team-b' },
+            ],
           },
         }),
       );
@@ -207,7 +211,7 @@ test(
                 '\0',
             );
           };
-          // Model one committed event followed by a duplicate and a delayed stale frame.
+          // Send a committed event, then duplicate and stale frames.
           send(updatedScore, 'live-event-25');
           send(duplicateScore, 'duplicate-event-25');
           send(staleScore, 'delayed-event-24');
