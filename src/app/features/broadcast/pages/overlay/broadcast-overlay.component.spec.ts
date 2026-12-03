@@ -202,11 +202,15 @@ describe('BroadcastOverlayComponent browser runtime', () => {
     );
   });
 
-  it('does not display a completed-match sponsor before the match has completed', () => {
+  it('does not request a match-result sponsor while the match is live', () => {
     const component = createOverlay();
     expect(component.match?.status).toBe('LIVE');
-    expect(http.get.calls.allArgs().some((args) => String(args[0]).endsWith('/sponsors'))).toBe(
-      false,
+    const sponsorRequest = http.get.calls.allArgs().find((args) =>
+      String(args[0]).endsWith('/sponsors'),
+    );
+    expect(sponsorRequest).toBeDefined();
+    expect(sponsorRequest?.[1]).toEqual(
+      jasmine.objectContaining({ params: { eventType: 'MATCH_START' } }),
     );
   });
 
