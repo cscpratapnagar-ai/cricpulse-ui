@@ -72,7 +72,9 @@
         >
           <option value="">Choose a saved connection</option>
           @for (profile of connectionProfiles; track profile.id) {
-            <option [value]="profile.id">{{ profile.name }} · {{ profile.host }}:{{ profile.port }}</option>
+            <option [value]="profile.id">
+              {{ profile.name }} · {{ profile.host }}:{{ profile.port }}
+            </option>
           }
         </select>
       </label>
@@ -86,7 +88,11 @@
         />
       </label>
       <div class="profile-actions">
-        <button class="secondary" type="button" (click)="saveConnectionProfile()">Save connection</button>
+        <button
+          class="secondary"
+          type="button"
+          (click)="saveConnectionProfile()"
+        >Save connection</button>
         <button
           class="danger"
           type="button"
@@ -94,7 +100,9 @@
           [disabled]="!selectedConnectionProfileId"
         >Delete profile</button>
       </div>
-      <p class="profile-hint">Profiles remember protocol, host and port on this device. OBS passwords are never saved.</p>
+      <p class="profile-hint">
+        Profiles remember protocol, host and port on this device. OBS passwords are never saved.
+      </p>
     </div>
     <div class="actions">
       @if (!obs.connected) {
