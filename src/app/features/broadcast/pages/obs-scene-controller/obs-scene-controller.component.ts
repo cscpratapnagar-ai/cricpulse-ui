@@ -293,9 +293,11 @@ export class ObsSceneControllerComponent implements OnDestroy {
       host,
       port,
     };
-    this.connectionProfiles = existing
-      ? this.connectionProfiles.map((item) => (item.id === existing.id ? profile : item))
-      : [...this.connectionProfiles, profile];
+    this.connectionProfiles = (
+      existing
+        ? this.connectionProfiles.map((item) => (item.id === existing.id ? profile : item))
+        : [...this.connectionProfiles, profile]
+    ).slice(-12);
     this.selectedConnectionProfileId = profile.id;
     this.newConnectionProfileName = '';
     this.persistConnectionProfiles();
@@ -359,7 +361,7 @@ export class ObsSceneControllerComponent implements OnDestroy {
     const parsedPort = Number(port);
     return (
       !!host &&
-      !/[\\s/:?#@]/.test(host) &&
+      !/[\s/:?#@]/.test(host) &&
       Number.isInteger(parsedPort) &&
       parsedPort >= 1 &&
       parsedPort <= 65535
@@ -368,6 +370,10 @@ export class ObsSceneControllerComponent implements OnDestroy {
 
   async connect(): Promise<void> {
     if (this.connecting) return;
+    if (!this.isValidConnectionTarget(this.host.trim(), this.port.trim())) {
+      this.error = 'Enter a valid OBS host and port (1–65535).';
+      return;
+    }
     this.error = '';
     this.notice = '';
     this.connecting = true;
