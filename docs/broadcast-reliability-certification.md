@@ -173,3 +173,5 @@ The browser test fixture deliberately models only the public STOMP contract; aut
 The independent browser regression remains deterministic and does not create, mutate, or deploy a real match.
 
 The Playwright fixture pins the STOMP origin to the local Angular test server so no external backend or broker is contacted.
+
+The simulated STOMP publisher uses the protocol's required blank-line header/body separator and accepts both CONNECT and STOMP negotiation frames.
