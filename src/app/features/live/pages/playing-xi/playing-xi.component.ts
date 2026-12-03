@@ -128,7 +128,12 @@ export class PlayingXiV2Component {
         this.applyTeamRoleDefaults(t);
         t.loading = false;
       },
-      error: (e) => this.showToast(e?.error?.message || 'Unable to load Playing XI'),
+      error: (e) => {
+        // Always release the team panel when the Playing XI request fails.
+        // Otherwise the UI remains in a permanent loading state with no recovery path.
+        t.loading = false;
+        this.showToast(e?.error?.message || 'Unable to load Playing XI');
+      },
     });
   }
   applyTeamRoleDefaults(t: TeamState) {
