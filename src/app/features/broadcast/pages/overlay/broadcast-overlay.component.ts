@@ -447,11 +447,7 @@ export class BroadcastOverlayComponent implements OnDestroy {
               this.activeSponsor = null;
             }, this.eventDuration('RESULT'));
           }
-          if (
-            this.mode === 'auto' &&
-            !matchCompleted &&
-            !this.matchStartSponsorRequested
-          ) {
+          if (this.mode === 'auto' && !matchCompleted && !this.matchStartSponsorRequested) {
             this.matchStartSponsorRequested = true;
             this.autoEvent = {
               kind: 'MATCH_START',
@@ -613,7 +609,11 @@ export class BroadcastOverlayComponent implements OnDestroy {
       .subscribe((items) => {
         const eventStillActive =
           this.autoEvent?.kind === kind || (this.mode === 'event' && this.eventKind === kind);
-        if (this.destroyed || requestSequence !== this.sponsorRequestSequence || !eventStillActive) {
+        if (
+          this.destroyed ||
+          requestSequence !== this.sponsorRequestSequence ||
+          !eventStillActive
+        ) {
           return;
         }
         if (!items.length) {
