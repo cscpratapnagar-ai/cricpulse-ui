@@ -73,7 +73,9 @@ export class ResetPasswordComponent implements OnInit {
     if (/[a-z]/.test(this.password) && /[A-Z]/.test(this.password)) score++;
     if (/\d/.test(this.password)) score++;
     if (/[^A-Za-z0-9]/.test(this.password)) score++;
-    return score >= 4 ? 'strong' : score >= 2 ? 'fair' : 'weak';
+    if (score >= 4) return 'strong';
+    if (score >= 2) return 'fair';
+    return 'weak';
   }
 
   submit(): void {
