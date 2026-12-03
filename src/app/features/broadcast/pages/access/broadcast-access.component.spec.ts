@@ -1,4 +1,7 @@
-import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import {
+  HttpTestingController,
+  provideHttpClientTesting,
+} from '@angular/common/http/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, provideRouter } from '@angular/router';
@@ -18,7 +21,11 @@ describe('BroadcastAccessComponent', () => {
         provideRouter([]),
         {
           provide: ActivatedRoute,
-          useValue: { snapshot: { paramMap: { get: () => 'match-1' } } },
+          useValue: {
+            snapshot: {
+              paramMap: { get: () => 'match-1' },
+            },
+          },
         },
       ],
     });
@@ -52,9 +59,10 @@ describe('BroadcastAccessComponent', () => {
     const fixture = TestBed.createComponent(BroadcastAccessComponent);
     fixture.detectChanges();
 
-    http
-      .expectOne(`${API_BASE_URL}/matches/match-1/broadcast-access-status`)
-      .flush({}, { status: 403, statusText: 'Forbidden' });
+    const request = http.expectOne(
+      `${API_BASE_URL}/matches/match-1/broadcast-access-status`,
+    );
+    request.flush({}, { status: 403, statusText: 'Forbidden' });
 
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('We could not verify this match');
