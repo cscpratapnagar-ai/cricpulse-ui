@@ -1,7 +1,7 @@
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { ActivatedRoute, provideRouter } from '@angular/router';
 
 import { API_BASE_URL } from '../../../../core/config/api.config';
 import { BroadcastAccessComponent } from './broadcast-access.component';
@@ -12,7 +12,15 @@ describe('BroadcastAccessComponent', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({
       imports: [BroadcastAccessComponent],
-      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([]),
+        {
+          provide: ActivatedRoute,
+          useValue: { snapshot: { paramMap: { get: () => 'match-1' } } },
+        },
+      ],
     });
     http = TestBed.inject(HttpTestingController);
   });
@@ -21,7 +29,6 @@ describe('BroadcastAccessComponent', () => {
 
   it('shows permission and package status returned by the API', () => {
     const fixture = TestBed.createComponent(BroadcastAccessComponent);
-    fixture.componentRef.setInput('id', 'match-1');
     fixture.detectChanges();
 
     const request = http.expectOne(
@@ -45,9 +52,9 @@ describe('BroadcastAccessComponent', () => {
     const fixture = TestBed.createComponent(BroadcastAccessComponent);
     fixture.detectChanges();
 
-    http.expectOne(
-      `${API_BASE_URL}/matches//broadcast-access-status`,
-    ).flush({}, { status: 403, statusText: 'Forbidden' });
+    http
+      .expectOne(`${API_BASE_URL}/matches/match-1/broadcast-access-status`)
+      .flush({}, { status: 403, statusText: 'Forbidden' });
 
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('We could not verify this match');
