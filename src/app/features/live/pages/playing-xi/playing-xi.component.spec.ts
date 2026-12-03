@@ -1,3 +1,4 @@
+import { throwError } from 'rxjs';
 import { PlayingXiV2Component } from './playing-xi.component';
 
 describe('PlayingXiV2Component role normalization', () => {
@@ -20,5 +21,29 @@ describe('PlayingXiV2Component role normalization', () => {
     expect(component.isWicketKeeperRole('WICKET_KEEPER')).toBeTrue();
     expect(component.isWicketKeeperRole('WK')).toBeTrue();
     expect(component.isWicketKeeperRole('BOWLER')).toBeFalse();
+  });
+  it('clears the team loading state when the Playing XI API fails', () => {
+    const component = Object.create(PlayingXiV2Component.prototype) as PlayingXiV2Component;
+    (component as any).http = {
+      get: () => throwError(() => ({ error: { message: 'Service unavailable' } })),
+    };
+    spyOn(component, 'showToast');
+
+    const team = {
+      id: 'team-1',
+      name: 'Team A',
+      members: [],
+      selected: [],
+      captainId: null,
+      viceCaptainId: null,
+      wicketKeeperId: null,
+      loading: true,
+      accessible: true,
+    };
+
+    component.loadXi(team, 'match-1');
+
+    expect(team.loading).toBeFalse();
+    expect(component.showToast).toHaveBeenCalledWith('Service unavailable');
   });
 });
