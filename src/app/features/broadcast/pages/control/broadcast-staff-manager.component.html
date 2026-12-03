@@ -1,0 +1,98 @@
+<section class="staff-manager" aria-labelledby="staff-manager-title">
+  <div class="staff-heading">
+    <div>
+      <label>MATCH ACCESS</label>
+      <h2 id="staff-manager-title">Broadcast operators</h2>
+      <p>Assign a registered CricPulse user to operate OBS and broadcast control for this match.</p>
+    </div>
+    <span class="staff-count">{{ streamers.length }} ASSIGNED</span>
+  </div>
+
+  @if (error) {
+    <p class="staff-feedback error" role="alert">{{ error }}</p>
+  }
+  @if (notice) {
+    <p class="staff-feedback success" role="status">{{ notice }}</p>
+  }
+
+  @if (loading) {
+    <p class="staff-empty" role="status">Loading match staff…</p>
+  } @else if (canManage) {
+    <div class="staff-assigned">
+      <h3>Assigned broadcast operators</h3>
+      @if (streamers.length) {
+        <div class="staff-list">
+          @for (member of streamers; track member.userId) {
+            <article class="staff-member">
+              <span class="staff-avatar">{{ member.fullName.slice(0, 1).toUpperCase() }}</span>
+              <div class="staff-member-copy">
+                <strong>{{ member.fullName }}</strong>
+                <small>{{ member.email }}</small>
+              </div>
+              <span class="staff-role">STREAMER</span>
+              <button
+                type="button"
+                class="staff-remove"
+                [disabled]="removingUserId === member.userId"
+                (click)="removeStreamer(member)"
+              >
+                {{ removingUserId === member.userId ? 'Removing…' : 'Revoke' }}
+              </button>
+            </article>
+          }
+        </div>
+      } @else {
+        <p class="staff-empty">No broadcast operator assigned yet.</p>
+      }
+    </div>
+
+    <div class="staff-search">
+      <h3>Assign a broadcast operator</h3>
+      <p>Search by the user's name or registered email address.</p>
+      <div class="staff-search-row">
+        <input
+          type="search"
+          aria-label="Search CricPulse users"
+          placeholder="Name or email address"
+          [value]="query"
+          (input)="query = $any($event.target).value"
+          (keydown.enter)="searchCandidates()"
+        />
+        <button type="button" [disabled]="searching" (click)="searchCandidates()">
+          {{ searching ? 'Searching…' : 'Search users' }}
+        </button>
+      </div>
+
+      @if (searchedQuery && !searching) {
+        @if (candidates.length) {
+          <div class="staff-candidates" aria-label="Matching CricPulse users">
+            @for (candidate of candidates; track candidate.userId) {
+              <article class="staff-candidate">
+                <div class="staff-member-copy">
+                  <strong>{{ candidate.fullName }}</strong>
+                  <small>{{ candidate.email }}</small>
+                </div>
+                <button
+                  type="button"
+                  [disabled]="savingUserId === candidate.userId"
+                  (click)="assignStreamer(candidate)"
+                >
+                  {{ savingUserId === candidate.userId ? 'Assigning…' : 'Assign STREAMER' }}
+                </button>
+              </article>
+            }
+          </div>
+        } @else {
+          <p class="staff-empty">No unassigned users found for “{{ searchedQuery }}”.</p>
+        }
+      }
+    </div>
+  } @else {
+    <p class="staff-empty">Your account can view broadcast access, but cannot change match staff assignments.</p>
+  }
+
+  <p class="staff-footnote">
+    Only the tournament owner, participating team owner, manager, captain or platform admin can
+    change match staff. Revoking STREAMER access does not remove any other match role.
+  </p>
+</section>
