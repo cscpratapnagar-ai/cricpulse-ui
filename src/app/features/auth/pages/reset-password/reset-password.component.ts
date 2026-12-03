@@ -11,6 +11,7 @@ interface LocalAccount {
   role: string;
 }
 
+// prettier-ignore
 @Component({
   selector: 'app-reset-password',
   standalone: true,
