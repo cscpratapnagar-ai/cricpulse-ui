@@ -282,7 +282,13 @@ export class LiveScoreService {
             (message: IMessage) => {
               try {
                 const score = JSON.parse(message.body) as LiveScore;
-                if (stopped || generation !== connectionGeneration || score?.inningsId !== inningsId) return;
+                if (
+                  stopped ||
+                  generation !== connectionGeneration ||
+                  score?.inningsId !== inningsId
+                ) {
+                  return;
+                }
 
                 const decision = decideLiveScoreFrame(score.eventVersion, lastEventVersion);
                 if (decision === 'ignore') return;
