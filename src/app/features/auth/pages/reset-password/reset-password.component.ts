@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Component, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import { API_BASE_URL } from '../../../../core/config/api.config';
 
 @Component({
@@ -13,16 +13,13 @@ import { API_BASE_URL } from '../../../../core/config/api.config';
       <a class="brand" routerLink="/login"><span>C</span> CricketPulse</a>
       <section class="reset-card">
         <div class="icon">⌑</div>
-        <p class="eyebrow">SECURE YOUR ACCOUNT</p>
+        <p class="eyebrow">LOCAL TEST ACCOUNT</p>
         <h1>Set a new password</h1>
-        @if (!token) {
-          <p class="intro">This reset link is missing or invalid. Request a new password reset link.</p>
-          <a class="action-link" routerLink="/forgot-password">Request a new link</a>
-        } @else if (completed) {
-          <p class="intro success">Your password has been updated. All active sessions have been signed out.</p>
+        @if (completed) {
+          <p class="intro success">Your local test account password has been updated. Sign in again using your new password.</p>
           <a class="action-link" routerLink="/login">Continue to sign in</a>
         } @else {
-          <p class="intro">Choose a strong password with at least 12 characters.</p>
+          <p class="intro">This recovery page is available only when the backend runs with the <strong>local</strong> Spring profile. Use a strong password with at least 12 characters.</p>
           <form (ngSubmit)="submit()">
             <label for="password">New password</label>
             <input id="password" name="password" type="password" [(ngModel)]="password"
@@ -59,17 +56,11 @@ import { API_BASE_URL } from '../../../../core/config/api.config';
 })
 export class ResetPasswordComponent {
   private readonly http = inject(HttpClient);
-  private readonly router = inject(Router);
-  token = '';
   password = '';
   confirmPassword = '';
   loading = false;
   completed = false;
   error = '';
-
-  constructor() {
-    this.token = inject(ActivatedRoute).snapshot.queryParamMap.get('token') ?? '';
-  }
 
   submit(): void {
     this.error = '';
@@ -82,16 +73,17 @@ export class ResetPasswordComponent {
       return;
     }
     this.loading = true;
-    this.http.post(`${API_BASE_URL}/auth/reset-password`, {
-      token: this.token,
+    this.http.post(`${API_BASE_URL}/auth/local-password`, {
       newPassword: this.password,
     }).subscribe({
       next: () => { this.loading = false; this.completed = true; },
       error: (response) => {
         this.loading = false;
-        this.error = response.status === 400
-          ? (response.error?.message || 'This link is invalid or has expired. Request a new one.')
-          : 'We could not update your password. Please try again.';
+        this.error = response.status === 404
+          ? 'Local password recovery is unavailable. Start the backend with SPRING_PROFILES_ACTIVE=local.'
+          : response.status === 400
+            ? (response.error?.message || 'Password must contain between 12 and 72 characters.')
+            : 'We could not update the local test account password. Check that the local account has been seeded.';
       },
     });
   }
