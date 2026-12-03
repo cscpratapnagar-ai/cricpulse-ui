@@ -1,14 +1,21 @@
+// prettier-ignore
 import {
   HttpTestingController,
   provideHttpClientTesting,
 } from '@angular/common/http/testing';
+// prettier-ignore
 import { provideHttpClient } from '@angular/common/http';
+// prettier-ignore
 import { TestBed } from '@angular/core/testing';
+// prettier-ignore
 import { ActivatedRoute } from '@angular/router';
 
+// prettier-ignore
 import { API_BASE_URL } from '../../../../core/config/api.config';
+// prettier-ignore
 import { BroadcastStaffManagerComponent } from './broadcast-staff-manager.component';
 
+// prettier-ignore
 describe('BroadcastStaffManagerComponent', () => {
   let http: HttpTestingController;
 
