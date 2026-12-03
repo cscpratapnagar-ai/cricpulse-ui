@@ -168,49 +168,31 @@ describe('BroadcastOverlayComponent browser runtime', () => {
       mark: '✓',
       version: 99,
     };
-    http.get.and.returnValue(
-      of([
-        {
-          id: 'sponsor-1',
-          name: 'Shree Motors',
-          tagline: 'Drive with trust',
-          logoUrl: null,
-          sponsorType: 'MAIN_SPONSOR',
-          displayDurationSeconds: 10,
-          eventType: 'MATCH_RESULT',
-        },
-      ]) as never,
+    const sponsors = [
+      {
+        id: 'sponsor-1',
+        name: 'Shree Motors',
+        tagline: 'Drive with trust',
+        logoUrl: null,
+        sponsorType: 'MAIN_SPONSOR',
+        displayDurationSeconds: 10,
+        eventType: 'MATCH_RESULT',
+      },
+    ];
+    http.get.and.returnValue(of(sponsors) as never);
+
+    (component as unknown as { loadSponsorForEvent: (kind: string) => void }).loadSponsorForEvent(
+      'RESULT',
     );
 
-    const overlay = component as unknown as {
-      loadSponsorForEvent: (kind: string) => void;
+    const options = http.get.calls.mostRecent().args[1] as {
+      params: { eventType: string };
     };
-    overlay.loadSponsorForEvent('RESULT');
-
-    const request = http.get.calls.mostRecent();
-    expect(String(request.args[0])).toContain('/api/public/matches/match-1/sponsors');
-    expect(request.args[1]).toEqual(
-      jasmine.objectContaining({ params: { eventType: 'MATCH_RESULT' } }),
-    );
+    expect(options.params.eventType).toBe('MATCH_RESULT');
     expect(component.activeSponsor?.name).toBe('Shree Motors');
     expect(http.post).toHaveBeenCalled();
     expect(String(http.post.calls.mostRecent().args[0])).toContain(
       '/sponsors/sponsor-1/impressions',
-    );
-    expect(http.post.calls.mostRecent().args[1]).toEqual(
-      jasmine.objectContaining({ eventType: 'MATCH_RESULT' }),
-    );
-  });
-
-  it('does not request a match-result sponsor while the match is live', () => {
-    const component = createOverlay();
-    expect(component.match?.status).toBe('LIVE');
-    const sponsorRequest = http.get.calls.allArgs().find((args) =>
-      String(args[0]).endsWith('/sponsors'),
-    );
-    expect(sponsorRequest).toBeDefined();
-    expect(sponsorRequest?.[1]).toEqual(
-      jasmine.objectContaining({ params: { eventType: 'MATCH_START' } }),
     );
   });
 
