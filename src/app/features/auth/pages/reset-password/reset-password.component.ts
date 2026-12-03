@@ -1,9 +1,15 @@
-import { HttpClient } from '@angular/common/http';
-import { Component, inject } from '@angular/core';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { Component, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 
 import { API_BASE_URL } from '../../../../core/config/api.config';
+
+interface LocalAccount {
+  fullName: string;
+  email: string;
+  role: string;
+}
 
 @Component({
   selector: 'app-reset-password',
@@ -12,20 +18,64 @@ import { API_BASE_URL } from '../../../../core/config/api.config';
   templateUrl: './reset-password.component.html',
   styleUrl: './reset-password.component.scss',
 })
-export class ResetPasswordComponent {
+export class ResetPasswordComponent implements OnInit {
   private readonly http = inject(HttpClient);
 
+  account: LocalAccount | null = null;
+  accountLoading = true;
+  accountError = '';
   password = '';
   confirmPassword = '';
   loading = false;
   completed = false;
   error = '';
+  showPassword = false;
+  showConfirmPassword = false;
+
+  ngOnInit(): void {
+    this.http.get<LocalAccount>(`${API_BASE_URL}/auth/local-account`).subscribe({
+      next: (account) => {
+        this.account = account;
+        this.accountLoading = false;
+      },
+      error: (response: HttpErrorResponse) => {
+        this.accountLoading = false;
+        this.accountError =
+          response.status === 404
+            ? response.error?.detail ||
+              'Local recovery is unavailable or the configured local test account has not been seeded.'
+            : response.status === 0
+              ? 'Cannot connect to the backend. Check that the local backend is running.'
+              : response.error?.detail || 'Unable to load the local test account.';
+      },
+    });
+  }
+
+  get passwordStrength(): 'empty' | 'weak' | 'fair' | 'strong' {
+    if (!this.password) return 'empty';
+    let score = 0;
+    if (this.password.length >= 12) score++;
+    if (/[a-z]/.test(this.password) && /[A-Z]/.test(this.password)) score++;
+    if (/\d/.test(this.password)) score++;
+    if (/[^A-Za-z0-9]/.test(this.password)) score++;
+    return score >= 4 ? 'strong' : score >= 2 ? 'fair' : 'weak';
+  }
 
   submit(): void {
     this.error = '';
 
+    if (!this.account) {
+      this.error = 'The local test account could not be verified. Reload this page after starting the local backend.';
+      return;
+    }
+
     if (this.password.length < 12 || this.password.length > 72) {
       this.error = 'Password must be between 12 and 72 characters.';
+      return;
+    }
+
+    if (new TextEncoder().encode(this.password).length > 72) {
+      this.error = 'Password must not exceed 72 UTF-8 bytes.';
       return;
     }
 
@@ -36,26 +86,30 @@ export class ResetPasswordComponent {
 
     this.loading = true;
     this.http
-      .post(`${API_BASE_URL}/auth/local-password`, {
+      .post<{ message: string }>(`${API_BASE_URL}/auth/local-password`, {
         newPassword: this.password,
       })
       .subscribe({
         next: () => {
           this.loading = false;
           this.completed = true;
+          this.password = '';
+          this.confirmPassword = '';
         },
-        error: (response) => {
+        error: (response: HttpErrorResponse) => {
           this.loading = false;
-          if (response.status === 404) {
-            this.error =
-              'Local password recovery is unavailable. Start the backend with SPRING_PROFILES_ACTIVE=local.';
-          } else if (response.status === 400) {
-            this.error =
-              response.error?.message || 'Password must contain between 12 and 72 characters.';
-          } else {
-            this.error =
-              'We could not update the local test account password. Check that the local account has been seeded.';
-          }
+          this.error =
+            response.error?.detail ||
+            response.error?.message ||
+            (response.status === 0
+              ? 'Cannot connect to the backend. Check that the local backend is running.'
+              : response.status === 404
+                ? 'The configured local test account has not been seeded, or the backend is not using the local profile.'
+                : response.status === 400
+                  ? 'Password does not meet the local password requirements.'
+                  : response.status === 409
+                    ? 'The password was not changed. Reload the page and try again.'
+                    : 'We could not update the local test account password. Check the backend logs.');
         },
       });
   }
