@@ -50,10 +50,10 @@ export class BroadcastAccessComponent implements OnInit {
         },
         error: (error: unknown) => {
           this.loading = false;
-          this.errorMessage =
-            error instanceof HttpErrorResponse && error.status === 403
-              ? 'Your account cannot view this match. Contact the tournament organizer and ask them to verify your match access.'
-              : 'We could not load the access details because the service is temporarily unavailable. Please try again.';
+          const isForbidden = error instanceof HttpErrorResponse && error.status === 403;
+          this.errorMessage = isForbidden
+            ? 'Your account cannot view this match. Contact the tournament organizer and ask them to verify your match access.'
+            : 'We could not load the access details because the service is temporarily unavailable. Please try again.';
         },
       });
   }
