@@ -163,3 +163,5 @@ staging rehearsal with physical scorer, two viewer devices, and OBS/vMix remains
 before production certification.
 
 The two-page browser test uses isolated browser contexts, so cookies, local storage, and WebSocket sessions are not shared between the public Match Centre and OBS overlay consumers.
+
+Both browser clients are expected to reject non-increasing eventVersion values independently; one consumer's successful update does not mask a stale second consumer.
