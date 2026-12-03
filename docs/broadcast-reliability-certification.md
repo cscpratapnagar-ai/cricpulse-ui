@@ -102,3 +102,15 @@ The frontend CI now runs a real Chromium browser against the Angular development
 - Public match centre recovers and renders the score when the first innings snapshot request returns HTTP 503 and the subsequent retry succeeds.
 
 The Playwright suite is intentionally isolated from the application dependency lockfile: CI installs a pinned test runner without modifying the product dependency manifest. API responses are mocked, so this suite validates browser routing, Angular rendering, and client retry behavior, not backend scoring writes, authenticated scorer sessions, a live STOMP server, two physical devices, or an actual OBS/vMix capture session. Those remain separate integration/manual certification requirements.
+
+## Local OBS relay ordering
+
+The OBS overlay now maintains an ordering baseline for the scorer's local BroadcastChannel/WebSocket relay independently of the rendered score subscription. This matters when a sponsor-only overlay does not subscribe to the score stream, or when OBS reconnects and the relay replays buffered messages.
+
+- Duplicate and older versioned relay snapshots are rejected before changing the visible innings snapshot or marking the feed as local.
+- After a versioned local snapshot is accepted, an unversioned relay message cannot downgrade it.
+- Legacy relay snapshots use strictly increasing `sequenceNo` values when sequence ordering is available.
+- The ordering baseline resets when the local relay changes innings.
+- Automated component tests cover duplicate, stale, unversioned downgrade, and legacy sequence ordering cases.
+
+This remains client-side relay contract coverage; it does not replace the two-device and OBS network-interruption rehearsal in the manual certification matrix.

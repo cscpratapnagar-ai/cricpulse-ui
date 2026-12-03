@@ -682,6 +682,48 @@ describe('BroadcastOverlayComponent browser runtime', () => {
     }));
   }
 
+  it('rejects duplicate, stale, and unversioned local relay snapshots after a versioned score', () => {
+    mode = 'sponsor';
+    const component = createOverlay();
+    const acceptMessage = (snapshot: LiveScore) =>
+      (component as any).acceptLocalScoreMessage({
+        source: 'cricpulse-scorer',
+        matchId: 'match-1',
+        score: snapshot,
+        battingTeamId: 'team-a',
+        bowlingTeamId: 'team-b',
+      });
+
+    acceptMessage({ ...score, eventVersion: 10, runs: 20 });
+    acceptMessage({ ...score, eventVersion: 10, runs: 99 });
+    acceptMessage({ ...score, eventVersion: 9, runs: 98 });
+    acceptMessage({ ...score, eventVersion: undefined, runs: 97 });
+
+    expect(component.innings[0].score.runs).toBe(20);
+    expect(component.broadcastHealth).toBe('LOCAL');
+
+    acceptMessage({ ...score, eventVersion: 11, runs: 21 });
+    expect(component.innings[0].score.runs).toBe(21);
+  });
+
+  it('uses strictly increasing sequence numbers for unversioned local relay snapshots', () => {
+    mode = 'sponsor';
+    const component = createOverlay();
+    const acceptMessage = (snapshot: LiveScore) =>
+      (component as any).acceptLocalScoreMessage({
+        source: 'cricpulse-scorer',
+        matchId: 'match-1',
+        score: snapshot,
+      });
+
+    acceptMessage({ ...score, eventVersion: undefined, sequenceNo: 20, runs: 20 });
+    acceptMessage({ ...score, eventVersion: undefined, sequenceNo: 20, runs: 99 });
+    acceptMessage({ ...score, eventVersion: undefined, sequenceNo: 19, runs: 98 });
+    acceptMessage({ ...score, eventVersion: undefined, sequenceNo: 21, runs: 21 });
+
+    expect(component.innings[0].score.runs).toBe(21);
+  });
+
   it('unsubscribes the previous local authoritative feed on innings change and destroy', () => {
     spyOnProperty(navigator, 'onLine', 'get').and.returnValue(true);
     const firstFeed = new Subject<LiveScore>();
