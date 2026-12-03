@@ -169,3 +169,5 @@ Both browser clients are expected to reject non-increasing eventVersion values i
 The browser-level parity check asserts the same visible revision independently in each consumer, rather than inferring parity from a shared page state.
 
 The browser test fixture deliberately models only the public STOMP contract; authenticated scorer authorization remains covered by backend integration tests.
+
+The independent browser regression remains deterministic and does not create, mutate, or deploy a real match.
