@@ -54,6 +54,7 @@ describe('BroadcastAccessComponent', () => {
       permissionGranted: false,
       packageActive: true,
       allowed: false,
+      canManageStaff: true,
     });
 
     fixture.detectChanges();
@@ -69,7 +70,10 @@ describe('BroadcastAccessComponent', () => {
     const request = http.expectOne(
       `${API_BASE_URL}/matches/match-1/broadcast-access-status`,
     );
-    request.flush({}, { status: 403, statusText: 'Forbidden' });
+    request.flush(
+        { matchId: 'match-1', permissionGranted: false, packageActive: false, allowed: false, canManageStaff: false },
+        { status: 403, statusText: 'Forbidden' },
+      );
 
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('We could not verify this match');
