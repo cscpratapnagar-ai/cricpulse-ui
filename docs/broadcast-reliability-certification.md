@@ -195,3 +195,17 @@ A separate manual GitHub Actions workflow, **Live Backend Broadcast Certificatio
 The workflow is read-only against public match endpoints; it does not create a match, score a delivery, or require scorer credentials. It must be run against a live staging deployment and an operator must perform the scoring action while it is waiting. It is not part of normal pull-request CI because a real live match and a timed operator action are required. The ordinary frontend CI syntax-checks the test and config files.
 
 The reported update wait duration is an end-to-end test observation, not a production latency SLO. This workflow does not certify OBS/vMix capture output, physical mobile devices, network packet loss, or broker failover; the backend CI and staging operator matrix cover those separate boundaries.
+
+
+## Live staging STOMP subscription certification hardening
+
+The manual live-backend browser workflow now verifies the transport contract before it waits for the scorer action:
+
+- Both independent Chromium pages must receive a STOMP `CONNECTED` frame.
+- Both pages must send a `SUBSCRIBE` frame to the exact public innings destination derived from the authoritative initial snapshot.
+- Incoming `MESSAGE` frames are accepted only when their STOMP destination, match ID, and innings ID match the selected live match. Private-topic or unrelated STOMP traffic cannot satisfy the public viewer assertion.
+- The workflow prints a clear `READY` line only after both browser sessions are subscribed, so the operator knows when to record the scoring action.
+- A Node built-in test suite covers STOMP frame parsing (CRLF, headers, body, malformed frames) independently of a live match.
+- The isolated Playwright install disables package-lock writes. Workflow inputs reject non-origin URLs, non-UUID match IDs, malformed scores, and unreasonable timeouts before launching browsers.
+
+This is still a manual staging workflow: it does not create or score matches, and a human scorer must perform the delivery after the READY line. A green pull-request CI validates the parser and browser test syntax; it does not claim that a live staging rehearsal has run.
