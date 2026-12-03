@@ -145,3 +145,19 @@ Automated regression tests simulate a reconnect on the same STOMP client and ver
 
 These are deterministic STOMP client contract tests. They do not claim a live RabbitMQ outage,
 real packet loss, or physical multi-device/OBS staging rehearsal.
+
+
+## Independent public viewer and OBS browser parity
+
+The Chromium broadcast suite now opens two independent browser pages with separate STOMP
+connections: the public Match Centre and the OBS strip overlay. Both begin from the same
+REST innings snapshot, then receive the same simulated public-topic delivery event. The
+suite verifies both render the committed score revision and both reject a duplicate event
+version carrying a conflicting score plus a delayed older revision.
+
+This closes a browser-level consumer-parity gap using two independent clients and real
+Angular rendering. The WebSocket/STOMP server is simulated by Playwright and the REST
+fixtures are deterministic; it is not a live RabbitMQ/backend scoring integration. Backend
+CI separately covers real API/PostgreSQL/STOMP publication and network recovery. A combined
+staging rehearsal with physical scorer, two viewer devices, and OBS/vMix remains required
+before production certification.
