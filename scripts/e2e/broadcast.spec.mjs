@@ -156,7 +156,7 @@ function sendPublicScore(socket, subscription, messageId, payload) {
     'content-type:application/json',
     '',
   ];
-  socket.send(headers.join('\n') + JSON.stringify(payload) + '\0');
+  socket.send(headers.join('\n') + '\n' + JSON.stringify(payload) + '\0');
 }
 
 // prettier-ignore
@@ -181,7 +181,7 @@ test('public and OBS viewers reject duplicate and stale scores', async ({ browse
     page.routeWebSocket('ws://127.0.0.1:4200/ws', (socket) => {
       socket.onMessage((message) => {
         const frame = String(message);
-        if (frame.startsWith('CONNECT\n')) {
+        if (frame.startsWith('CONNECT\n') || frame.startsWith('STOMP\n')) {
           socket.send('CONNECTED\nversion:1.2\nheart-beat:0,0\n\n\0');
           return;
         }
