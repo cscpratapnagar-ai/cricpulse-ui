@@ -228,6 +228,96 @@ describe('LiveScoreService', () => {
     stateSubscription.unsubscribe();
   });
 
+  it('restores the public subscription and fences callbacks from the dropped STOMP connection', () => {
+    let activeClient: Client | undefined;
+    (Client.prototype.activate as jasmine.Spy).and.callFake(function (this: Client) {
+      activeClient = this;
+      this.onConnect({} as never);
+    });
+    const unsubscribeFirst = jasmine.createSpy('unsubscribe-first-public-session');
+    const unsubscribeSecond = jasmine.createSpy('unsubscribe-second-public-session');
+    const subscribeSpy = spyOn(Client.prototype, 'subscribe').and.returnValues(
+      {
+        id: 'public-first-session',
+        unsubscribe: unsubscribeFirst,
+      } as unknown as StompSubscription,
+      {
+        id: 'public-second-session',
+        unsubscribe: unsubscribeSecond,
+      } as unknown as StompSubscription,
+    );
+
+    const receivedVersions: number[] = [];
+    const states: string[] = [];
+    const stateSubscription = service.connectionState$.subscribe((state) => states.push(state));
+    const watcher = service.watch('innings-reconnect').subscribe((snapshot) => {
+      receivedVersions.push(snapshot.eventVersion ?? 0);
+    });
+
+    const initialSnapshots = httpMock.match((candidate) =>
+      candidate.url.endsWith('/api/public/innings/innings-reconnect'),
+    );
+    expect(initialSnapshots.length).toBe(2);
+    for (const request of initialSnapshots) {
+      request.flush({
+        inningsId: 'innings-reconnect',
+        matchId: 'match-1',
+        inningsNumber: 1,
+        runs: 10,
+        wickets: 0,
+        legalBalls: 5,
+        eventVersion: 10,
+      });
+    }
+
+    const oldHandler = subscribeSpy.calls.argsFor(0)[1] as (message: IMessage) => void;
+    activeClient!.onWebSocketClose?.({} as CloseEvent);
+    expect(states[states.length - 1]).toBe('RECONNECTING');
+    expect(unsubscribeFirst).toHaveBeenCalled();
+
+    activeClient!.onConnect?.({} as never);
+    expect(subscribeSpy).toHaveBeenCalledTimes(2);
+    expect(subscribeSpy.calls.argsFor(1)[0]).toBe('/topic/public/innings/innings-reconnect');
+
+    const recovery = httpMock.expectOne((candidate) =>
+      candidate.url.endsWith('/api/public/innings/innings-reconnect'),
+    );
+    recovery.flush({
+      inningsId: 'innings-reconnect',
+      matchId: 'match-1',
+      inningsNumber: 1,
+      runs: 12,
+      wickets: 0,
+      legalBalls: 6,
+      eventVersion: 12,
+    });
+
+    const recoveredHandler = subscribeSpy.calls.argsFor(1)[1] as (message: IMessage) => void;
+    oldHandler({
+      body: JSON.stringify({
+        inningsId: 'innings-reconnect',
+        runs: 999,
+        wickets: 0,
+        legalBalls: 7,
+        eventVersion: 99,
+      }),
+    } as IMessage);
+    recoveredHandler({
+      body: JSON.stringify({
+        inningsId: 'innings-reconnect',
+        runs: 13,
+        wickets: 0,
+        legalBalls: 7,
+        eventVersion: 13,
+      }),
+    } as IMessage);
+
+    expect(receivedVersions).toEqual([10, 10, 12, 13]);
+    expect(receivedVersions).not.toContain(99);
+    watcher.unsubscribe();
+    stateSubscription.unsubscribe();
+  });
+
   it('keeps an initial feed error visible until the automatic retry starts', () => {
     const states: string[] = [];
     const stateSubscription = service.connectionState$.subscribe((state) => states.push(state));
