@@ -229,10 +229,7 @@ export class BroadcastOverlayComponent implements OnDestroy {
     // The local relay can replay buffered BroadcastChannel/WebSocket messages
     // after OBS reconnects. Apply the same monotonic snapshot contract as the
     // authoritative feed before changing health, match metadata, or the score.
-    if (
-      !isNewInnings &&
-      (!this.isFreshScore(score) || !this.isFreshLocalRelayScore(score))
-    ) {
+    if (!isNewInnings && (!this.isFreshScore(score) || !this.isFreshLocalRelayScore(score))) {
       return;
     }
 
