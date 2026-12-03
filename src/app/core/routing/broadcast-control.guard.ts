@@ -10,6 +10,7 @@ interface BroadcastAccessCheck {
   allowed: boolean;
 }
 
+// prettier-ignore
 export const canAccessBroadcastControl: CanActivateFn = (route: ActivatedRouteSnapshot) => {
   const http = inject(HttpClient);
   const router = inject(Router);
