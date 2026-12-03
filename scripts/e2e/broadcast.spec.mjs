@@ -178,15 +178,21 @@ test('public and OBS viewers reject duplicate and stale scores', async ({ browse
     await page.route('**/broadcast-state', (route) =>
       route.fulfill({ json: broadcastState }),
     );
-    page.routeWebSocket('ws://127.0.0.1:4200/ws', (socket) => {
+    page.routeWebSocket('**/ws', (socket) => {
+      // The overlay also opens its optional local OBS relay at :8765/ws.
+      // Leave that local-only channel idle; only the app's STOMP feed gets frames.
+      if (socket.url().includes(':8765/')) return;
+
       socket.onMessage((message) => {
-        const frame = String(message);
+        const frame = String(message).replace(/\r\n/g, '\n');
         if (frame.startsWith('CONNECT\n') || frame.startsWith('STOMP\n')) {
           socket.send('CONNECTED\nversion:1.2\nheart-beat:0,0\n\n\0');
           return;
         }
         if (!frame.startsWith('SUBSCRIBE\n')) return;
-        const subscription = frame.match(/id:([^\n]+)/)?.[1] || 'viewer';
+        const subscription = frame.match(/(?:^|\n)id:([^\n]+)/)?.[1] || 'viewer';
+        const destination = frame.match(/(?:^|\n)destination:([^\n]+)/)?.[1];
+        if (destination !== '/topic/public/innings/innings-e2e') return;
         sendPublicScore(socket, subscription, 'event-25', updated);
         sendPublicScore(socket, subscription, 'duplicate-25', duplicate);
         sendPublicScore(socket, subscription, 'stale-24', stale);
