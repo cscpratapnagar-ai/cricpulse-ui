@@ -134,6 +134,8 @@ export class BroadcastOverlayComponent implements OnDestroy {
   private refreshRetryTimer?: ReturnType<typeof setTimeout>;
   private refreshRetryAttempt = 0;
   private matchStartSponsorRequested = false;
+  private matchResultSponsorRequested = false;
+  private sponsorRequestSequence = 0;
   broadcastError: string | null = null;
   broadcastHealth: 'CONNECTING' | 'LIVE' | 'LOCAL' | 'STALE' | 'ERROR' = 'CONNECTING';
   activeSponsor: PublicSponsor | null = null;
@@ -428,7 +430,28 @@ export class BroadcastOverlayComponent implements OnDestroy {
           this.broadcastHealth = 'LIVE';
           this.match = state.match;
           this.innings = state.innings || [];
-          if (this.mode === 'auto' && !this.matchStartSponsorRequested) {
+          const matchCompleted = (state.match.status || '').toUpperCase() === 'COMPLETED';
+          if (this.mode === 'auto' && matchCompleted && !this.matchResultSponsorRequested) {
+            this.matchResultSponsorRequested = true;
+            this.autoEvent = {
+              kind: 'RESULT',
+              title: 'MATCH RESULT',
+              detail: state.match.resultText || state.match.name || 'MATCH COMPLETED',
+              mark: '✓',
+              version: Date.now(),
+            };
+            if (this.autoTimer) clearTimeout(this.autoTimer);
+            this.loadSponsorForEvent('RESULT');
+            this.autoTimer = setTimeout(() => {
+              this.autoEvent = null;
+              this.activeSponsor = null;
+            }, this.eventDuration('RESULT'));
+          }
+          if (
+            this.mode === 'auto' &&
+            !matchCompleted &&
+            !this.matchStartSponsorRequested
+          ) {
             this.matchStartSponsorRequested = true;
             this.autoEvent = {
               kind: 'MATCH_START',
@@ -568,18 +591,18 @@ export class BroadcastOverlayComponent implements OnDestroy {
 
   private loadSponsorForEvent(kind: EventKind) {
     const eventType = kind === 'RESULT' ? 'MATCH_RESULT' : kind;
-    if (
-      ![
-        'MATCH_START',
-        'OVER_COMPLETE',
-        'FOUR',
-        'SIX',
-        'WICKET',
-        'RESULT',
-        'PLAYER_OF_THE_MATCH',
-      ].includes(eventType)
-    )
-      return;
+    const supportedEvents = new Set([
+      'MATCH_START',
+      'OVER_COMPLETE',
+      'FOUR',
+      'SIX',
+      'WICKET',
+      'MATCH_RESULT',
+      'PLAYER_OF_THE_MATCH',
+    ]);
+    if (!supportedEvents.has(eventType)) return;
+
+    const requestSequence = ++this.sponsorRequestSequence;
     const options = { context: new HttpContext().set(SKIP_GLOBAL_LOADING, true) };
     this.http
       .get<PublicSponsor[]>(API_ORIGIN + '/api/public/matches/' + this.matchId + '/sponsors', {
@@ -588,33 +611,40 @@ export class BroadcastOverlayComponent implements OnDestroy {
       })
       .pipe(catchError(() => of([])))
       .subscribe((items) => {
-        if (
-          (this.autoEvent?.kind === kind || (this.mode === 'event' && this.eventKind === kind)) &&
-          items.length
-        ) {
-          this.activeSponsor = items[0];
-          const sessionKey =
-            globalThis.crypto?.randomUUID?.() ||
-            'sponsor-' + Date.now() + '-' + Math.random().toString(36).slice(2);
-          this.http
-            .post(
-              API_ORIGIN +
-                '/api/public/matches/' +
-                this.matchId +
-                '/sponsors/' +
-                items[0].id +
-                '/impressions',
-              { eventType, sessionKey },
-              { context: new HttpContext().set(SKIP_GLOBAL_LOADING, true) },
-            )
-            .pipe(catchError(() => of(null)))
-            .subscribe();
-          if (this.autoTimer) clearTimeout(this.autoTimer);
-          this.autoTimer = setTimeout(() => {
-            this.autoEvent = null;
-            this.activeSponsor = null;
-          }, this.sponsorDuration * 1000);
+        const eventStillActive =
+          this.autoEvent?.kind === kind || (this.mode === 'event' && this.eventKind === kind);
+        if (this.destroyed || requestSequence !== this.sponsorRequestSequence || !eventStillActive) {
+          return;
         }
+        if (!items.length) {
+          this.activeSponsor = null;
+          return;
+        }
+
+        const sponsor = items[0];
+        this.activeSponsor = sponsor;
+        const sessionKey =
+          globalThis.crypto?.randomUUID?.() ||
+          'sponsor-' + Date.now() + '-' + Math.random().toString(36).slice(2);
+        this.http
+          .post(
+            API_ORIGIN +
+              '/api/public/matches/' +
+              this.matchId +
+              '/sponsors/' +
+              sponsor.id +
+              '/impressions',
+            { eventType, sessionKey },
+            { context: new HttpContext().set(SKIP_GLOBAL_LOADING, true) },
+          )
+          .pipe(catchError(() => of(null)))
+          .subscribe();
+        if (this.autoTimer) clearTimeout(this.autoTimer);
+        this.autoTimer = setTimeout(() => {
+          if (requestSequence !== this.sponsorRequestSequence) return;
+          this.autoEvent = null;
+          this.activeSponsor = null;
+        }, this.sponsorDuration * 1000);
       });
   }
 
