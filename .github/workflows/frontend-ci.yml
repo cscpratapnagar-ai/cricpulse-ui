@@ -50,6 +50,8 @@ jobs:
         run: npm ci --no-audit --no-fund
       - name: Audit CI security and reproducibility policy
         run: npm run ci:policy:audit
+      - name: Temporary live browser formatter preview
+        run: npx --yes prettier@3.5.3 scripts/e2e/live-backend.spec.mjs
       - name: Verify formatting
         run: npm run format:check
       - name: Verify TypeScript
