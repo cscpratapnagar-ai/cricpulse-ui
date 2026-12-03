@@ -1,5 +1,5 @@
+import { HttpErrorResponse, HttpClient } from '@angular/common/http';
 import { inject } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
 import { ActivatedRouteSnapshot, CanActivateFn, Router } from '@angular/router';
 import { catchError, map, of } from 'rxjs';
 
@@ -15,12 +15,18 @@ export const canAccessBroadcastControl: CanActivateFn = (route: ActivatedRouteSn
   }
 
   return http
-    .get<{
-      matchId: string;
-      allowed: boolean;
-    }>(`${API_BASE_URL}/matches/${matchId}/broadcast-access`)
+    .get<{ matchId: string; allowed: boolean }>(
+      `${API_BASE_URL}/matches/${matchId}/broadcast-access`,
+    )
     .pipe(
-      map((access) => access.allowed),
-      catchError(() => of(router.createUrlTree(['/matches', matchId]))),
+      map((access) =>
+        access.allowed ? true : router.createUrlTree(['/broadcast', matchId, 'access']),
+      ),
+      catchError((error: unknown) => {
+        if (error instanceof HttpErrorResponse && error.status === 403) {
+          return of(router.createUrlTree(['/broadcast', matchId, 'access']));
+        }
+        return of(router.createUrlTree(['/matches', matchId]));
+      }),
     );
 };
