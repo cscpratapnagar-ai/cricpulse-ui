@@ -7,21 +7,21 @@ const expectedScoreText = process.env.CRICPULSE_EXPECTED_SCORE;
 const timeoutMs = Number(process.env.CRICPULSE_WAIT_TIMEOUT_MS || 300_000);
 
 function parseScore(value, label) {
-  const match = String(value || '').trim().match(/^(\\d+)\\s*\\/\\s*(\\d+)$/);
-  if (!match) throw new Error(`${label} must use runs/wickets format, for example 46/1`);
+  const match = String(value || '').trim().match(/^(\d+)\s*\/\s*(\d+)$/);
+  if (!match) throw new Error(label + ' must use runs/wickets format, for example 46/1');
   return { runs: Number(match[1]), wickets: Number(match[2]) };
 }
 
 function normalizeText(value) {
-  return String(value || '').replace(/\\s+/g, '');
+  return String(value || '').replace(/\s+/g, '');
 }
 
 function readMessageFrame(raw) {
-  const normalized = String(raw).replace(/\\r\\n/g, '\\n').replace(/^\\n+/, '');
-  if (!normalized.startsWith('MESSAGE\\n')) return null;
-  const separator = normalized.indexOf('\\n\\n');
+  const normalized = String(raw).replace(/\r\n/g, '\n').replace(/^\n+/, '');
+  if (!normalized.startsWith('MESSAGE\n')) return null;
+  const separator = normalized.indexOf('\n\n');
   if (separator < 0) return null;
-  const body = normalized.slice(separator + 2).split('\\0', 1)[0].trim();
+  const body = normalized.slice(separator + 2).split('\0', 1)[0].trim();
   if (!body) return null;
   try {
     const payload = JSON.parse(body);
@@ -47,7 +47,7 @@ test('live backend score reaches independent Match Centre and OBS browser viewer
 
   try {
     const snapshotResponse = await contexts[0].request.get(
-      new URL(`/api/public/matches/${encodeURIComponent(matchId)}/broadcast-state`, baseUrl).toString(),
+      new URL('/api/public/matches/' + encodeURIComponent(matchId) + '/broadcast-state', baseUrl).toString(),
     );
     expect(snapshotResponse.ok(), 'public broadcast-state endpoint must return HTTP 2xx').toBeTruthy();
     const snapshot = await snapshotResponse.json();
@@ -72,8 +72,8 @@ test('live backend score reaches independent Match Centre and OBS browser viewer
     });
 
     await Promise.all([
-      pages[0].goto(new URL(`/match/${encodeURIComponent(matchId)}`, baseUrl).toString()),
-      pages[1].goto(new URL(`/broadcast/${encodeURIComponent(matchId)}/overlay?mode=strip`, baseUrl).toString()),
+      pages[0].goto(new URL('/match/' + encodeURIComponent(matchId), baseUrl).toString()),
+      pages[1].goto(new URL('/broadcast/' + encodeURIComponent(matchId) + '/overlay?mode=strip', baseUrl).toString()),
     ]);
 
     const publicScore = pages[0].locator('.score');
@@ -81,22 +81,22 @@ test('live backend score reaches independent Match Centre and OBS browser viewer
     await expect.poll(async () => normalizeText(await publicScore.innerText()), {
       timeout: 30_000,
       message: 'public Match Centre should load the starting score',
-    }).toContain(`${initial.runs}/${initial.wickets}`);
+    }).toContain(initial.runs + '/' + initial.wickets);
     await expect.poll(async () => normalizeText(await obsScore.innerText()), {
       timeout: 30_000,
       message: 'OBS overlay should load the starting score',
-    }).toContain(`${initial.runs}/${initial.wickets}`);
+    }).toContain(initial.runs + '/' + initial.wickets);
 
     await expect.poll(async () => normalizeText(await publicScore.innerText()), {
       timeout: timeoutMs,
       message: 'waiting for the scorer to commit the expected score to Match Centre',
       intervals: [250, 500, 1000, 2000],
-    }).toContain(`${expected.runs}/${expected.wickets}`);
+    }).toContain(expected.runs + '/' + expected.wickets);
     await expect.poll(async () => normalizeText(await obsScore.innerText()), {
       timeout: timeoutMs,
       message: 'waiting for the same committed score to render in OBS overlay',
       intervals: [250, 500, 1000, 2000],
-    }).toContain(`${expected.runs}/${expected.wickets}`);
+    }).toContain(expected.runs + '/' + expected.wickets);
 
     await expect.poll(() => received.every(messages => messages.some(
       message => Number(message.eventVersion) > baselineVersion
@@ -125,7 +125,7 @@ test('live backend score reaches independent Match Centre and OBS browser viewer
       matchId,
       baselineVersion,
       committedVersion: latestVersions[0],
-      expectedScore: `${expected.runs}/${expected.wickets}`,
+      expectedScore: expected.runs + '/' + expected.wickets,
       publicViewerEvents: received[0].length,
       obsViewerEvents: received[1].length,
       bothIndependentViewersConverged: true,
