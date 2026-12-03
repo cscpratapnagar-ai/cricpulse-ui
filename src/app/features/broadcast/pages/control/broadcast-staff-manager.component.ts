@@ -96,7 +96,9 @@ export class BroadcastStaffManagerComponent implements OnInit {
       .subscribe({
         next: (items) => {
           const assignedIds = new Set(this.streamers.map((member) => member.userId));
-          this.candidates = (items || []).filter((candidate) => !assignedIds.has(candidate.userId));
+          this.candidates = (items || []).filter(
+            (candidate) => !assignedIds.has(candidate.userId),
+          );
           this.searching = false;
         },
         error: (error: unknown) => {
@@ -110,7 +112,11 @@ export class BroadcastStaffManagerComponent implements OnInit {
   }
 
   assignStreamer(candidate: StaffCandidate): void {
-    if (!this.canManage || this.savingUserId || this.streamers.some((item) => item.userId === candidate.userId)) {
+    if (
+      !this.canManage ||
+      this.savingUserId ||
+      this.streamers.some((item) => item.userId === candidate.userId)
+    ) {
       return;
     }
 
@@ -146,21 +152,19 @@ export class BroadcastStaffManagerComponent implements OnInit {
     this.removingUserId = member.userId;
     this.error = '';
     this.notice = '';
-    this.http
-      .delete(`${this.staffUrl()}/STREAMER/${member.userId}`)
-      .subscribe({
-        next: () => {
-          this.staff = this.staff.filter(
-            (item) => !(item.userId === member.userId && item.role === 'STREAMER'),
-          );
-          this.removingUserId = null;
-          this.notice = `${member.fullName}'s broadcast access was revoked.`;
-        },
-        error: () => {
-          this.removingUserId = null;
-          this.error = 'Could not revoke this broadcast assignment. Please refresh and try again.';
-        },
-      });
+    this.http.delete(`${this.staffUrl()}/STREAMER/${member.userId}`).subscribe({
+      next: () => {
+        this.staff = this.staff.filter(
+          (item) => !(item.userId === member.userId && item.role === 'STREAMER'),
+        );
+        this.removingUserId = null;
+        this.notice = `${member.fullName}'s broadcast access was revoked.`;
+      },
+      error: () => {
+        this.removingUserId = null;
+        this.error = 'Could not revoke this broadcast assignment. Please refresh and try again.';
+      },
+    });
   }
 
   private staffUrl(): string {
