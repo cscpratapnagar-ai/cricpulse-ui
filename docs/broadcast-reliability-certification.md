@@ -175,3 +175,8 @@ The independent browser regression remains deterministic and does not create, mu
 The Playwright fixture pins the STOMP origin to the local Angular test server so no external backend or broker is contacted.
 
 The simulated STOMP publisher uses the protocol's required blank-line header/body separator and accepts both CONNECT and STOMP negotiation frames.
+
+
+### Browser WebSocket isolation
+
+The independent public viewer/OBS browser scenario intercepts the STOMP `/ws` endpoint independent of host, so the test cannot reach a configured remote deployment. The overlay's optional local OBS relay endpoint (`127.0.0.1:8765/ws`) is isolated separately and does not participate in this authoritative public-feed assertion. Both pages receive their own STOMP connection and subscription; each receives the same version-25 event followed by a conflicting duplicate and a delayed version-24 event.
