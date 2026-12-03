@@ -147,6 +147,7 @@ test('public match centre recovers after the first score snapshot request fails'
 });
 
 
+// prettier-ignore
 function sendPublicScore(socket, subscription, messageId, payload) {
   const headers = [
     'MESSAGE',
@@ -159,6 +160,7 @@ function sendPublicScore(socket, subscription, messageId, payload) {
   socket.send(headers.join('\n') + JSON.stringify(payload) + '\0');
 }
 
+// prettier-ignore
 test('public and OBS viewers reject duplicate and stale scores', async ({ browser }) => {
   const pages = await Promise.all([browser.newPage(), browser.newPage()]);
   const updated = { ...score, runs: 46, legalBalls: 25, eventVersion: 25 };
