@@ -198,9 +198,10 @@ describe('BroadcastOverlayComponent browser runtime', () => {
       version: 99,
     };
 
-    (component as unknown as { loadSponsorForEvent: (kind: string) => void }).loadSponsorForEvent(
-      'RESULT' as never,
-    );
+    const overlay = component as unknown as {
+      loadSponsorForEvent: (kind: string) => void;
+    };
+    overlay.loadSponsorForEvent('RESULT');
 
     const sponsorRequest = http.get.calls.allArgs().find((args) =>
       String(args[0]).endsWith('/sponsors'),
