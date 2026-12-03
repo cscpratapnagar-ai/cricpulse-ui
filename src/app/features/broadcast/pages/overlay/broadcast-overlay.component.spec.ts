@@ -159,36 +159,7 @@ describe('BroadcastOverlayComponent browser runtime', () => {
     expect(graphic.style.getPropertyValue('--sponsor-duration')).toBe('15s');
   });
 
-  it('loads MATCH_RESULT sponsor placements and records an impression for result graphics', () => {
-    http.get.and.callFake((url: string) => {
-      if (url.endsWith('/sponsors')) {
-        return of([
-          {
-            id: 'sponsor-1',
-            name: 'Shree Motors',
-            tagline: 'Drive with trust',
-            logoUrl: null,
-            sponsorType: 'MAIN_SPONSOR',
-            displayDurationSeconds: 10,
-            eventType: 'MATCH_RESULT',
-          },
-        ]) as never;
-      }
-      return of({
-        match: {
-          id: 'match-1',
-          name: 'Final Match',
-          format: 'T20',
-          status: 'LIVE',
-          teamAId: 'team-a',
-          teamBId: 'team-b',
-          teamAName: 'Falcons',
-          teamBName: 'Titans',
-          currentInningsId: 'innings-1',
-        },
-        innings: [{ score, battingTeamId: 'team-a', bowlingTeamId: 'team-b' }],
-      }) as never;
-    });
+  it('loads MATCH_RESULT sponsor placements and records an impression', () => {
     const component = createOverlay();
     component.autoEvent = {
       kind: 'RESULT',
@@ -197,18 +168,29 @@ describe('BroadcastOverlayComponent browser runtime', () => {
       mark: '✓',
       version: 99,
     };
+    http.get.and.returnValue(
+      of([
+        {
+          id: 'sponsor-1',
+          name: 'Shree Motors',
+          tagline: 'Drive with trust',
+          logoUrl: null,
+          sponsorType: 'MAIN_SPONSOR',
+          displayDurationSeconds: 10,
+          eventType: 'MATCH_RESULT',
+        },
+      ]) as never,
+    );
 
     const overlay = component as unknown as {
       loadSponsorForEvent: (kind: string) => void;
     };
     overlay.loadSponsorForEvent('RESULT');
 
-    const sponsorRequest = http.get.calls.allArgs().find((args) =>
-      String(args[0]).endsWith('/sponsors'),
-    );
-    expect(sponsorRequest).toBeDefined();
-    expect((sponsorRequest?.[1] as { params: { eventType: string } }).params.eventType).toBe(
-      'MATCH_RESULT',
+    const request = http.get.calls.mostRecent();
+    expect(String(request.args[0])).toContain('/api/public/matches/match-1/sponsors');
+    expect(request.args[1]).toEqual(
+      jasmine.objectContaining({ params: { eventType: 'MATCH_RESULT' } }),
     );
     expect(component.activeSponsor?.name).toBe('Shree Motors');
     expect(http.post).toHaveBeenCalled();
