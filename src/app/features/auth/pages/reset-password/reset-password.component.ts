@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { API_BASE_URL } from '../../../../core/config/api.config';
 
+// prettier-ignore
 @Component({
   selector: 'app-reset-password',
   standalone: true,
