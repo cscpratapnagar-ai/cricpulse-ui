@@ -9,6 +9,7 @@ interface BroadcastAccessStatus {
   permissionGranted: boolean;
   packageActive: boolean;
   allowed: boolean;
+  canManageStaff: boolean;
 }
 
 // prettier-ignore
