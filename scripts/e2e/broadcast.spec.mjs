@@ -146,8 +146,6 @@ test('public match centre recovers after the first score snapshot request fails'
   expect(snapshotAttempts).toBeGreaterThanOrEqual(2);
 });
 
-
-
 test(
   'public match centre and independent OBS viewer receive the same ordered live score events',
   async ({ browser }) => {
@@ -217,7 +215,10 @@ test(
       });
     };
 
-    await Promise.all([installLiveFeed(publicPage), installLiveFeed(overlayPage)]);
+    await Promise.all([
+      installLiveFeed(publicPage),
+      installLiveFeed(overlayPage),
+    ]);
     await Promise.all([
       publicPage.goto('/match/match-e2e'),
       overlayPage.goto('/broadcast/match-e2e/overlay?mode=strip'),
@@ -225,7 +226,9 @@ test(
 
     await expect(publicPage.locator('.score')).toContainText('42');
     await expect(overlayPage.locator('.legacy-score')).toContainText('42');
-    await expect(publicPage.locator('.score')).toContainText('46', { timeout: 10_000 });
+    await expect(publicPage.locator('.score')).toContainText('46', {
+      timeout: 10_000,
+    });
     await expect(overlayPage.locator('.legacy-score')).toContainText('46', {
       timeout: 10_000,
     });
