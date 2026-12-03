@@ -146,7 +146,6 @@ test('public match centre recovers after the first score snapshot request fails'
   expect(snapshotAttempts).toBeGreaterThanOrEqual(2);
 });
 
-
 // prettier-ignore
 function sendPublicScore(socket, subscription, messageId, payload) {
   const headers = [
