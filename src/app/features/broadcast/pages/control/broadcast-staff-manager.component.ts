@@ -1,7 +1,11 @@
+// prettier-ignore
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+// prettier-ignore
 import { Component, OnInit, inject } from '@angular/core';
+// prettier-ignore
 import { ActivatedRoute } from '@angular/router';
 
+// prettier-ignore
 import { API_BASE_URL } from '../../../../core/config/api.config';
 
 interface MatchStaff {
@@ -19,6 +23,7 @@ interface StaffCandidate {
   email: string;
 }
 
+// prettier-ignore
 @Component({
   selector: 'app-broadcast-staff-manager',
   standalone: true,
