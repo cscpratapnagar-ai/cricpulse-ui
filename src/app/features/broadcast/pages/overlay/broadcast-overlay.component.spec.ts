@@ -95,7 +95,7 @@ describe('BroadcastOverlayComponent browser runtime', () => {
       }) as never,
     );
     http.post.and.returnValue(of(null) as never);
-        liveScore.watch.and.returnValue(of(score));
+    liveScore.watch.and.returnValue(of(score));
 
     await TestBed.configureTestingModule({
       imports: [BroadcastOverlayComponent],
