@@ -124,6 +124,7 @@ export class BroadcastOverlayComponent implements OnDestroy {
   autoEvent: AutoEvent | null = null;
   private currentInningsId: string | null = null;
   private localScoreStreamInningsId: string | null = null;
+  private localRelayPreviousScore: LiveScore | null = null;
   private localAuthoritativeSubscription?: Subscription;
   private previousScore: LiveScore | null = null;
   private previousInningsId: string | null = null;
@@ -228,10 +229,16 @@ export class BroadcastOverlayComponent implements OnDestroy {
     // The local relay can replay buffered BroadcastChannel/WebSocket messages
     // after OBS reconnects. Apply the same monotonic snapshot contract as the
     // authoritative feed before changing health, match metadata, or the score.
-    if (!isNewInnings && !this.isFreshScore(score)) return;
+    if (
+      !isNewInnings &&
+      (!this.isFreshScore(score) || !this.isFreshLocalRelayScore(score))
+    ) {
+      return;
+    }
 
     if (isNewInnings) {
       this.previousScore = null;
+      this.localRelayPreviousScore = null;
       this.previousInningsId = this.currentInningsId;
       this.currentInningsId = inningsId;
       this.localScoreStreamInningsId = inningsId;
@@ -269,7 +276,36 @@ export class BroadcastOverlayComponent implements OnDestroy {
     ];
     this.broadcastError = null;
     this.broadcastHealth = 'LOCAL';
+    this.localRelayPreviousScore = score;
     this.localScore$.next(score);
+  }
+
+  private isFreshLocalRelayScore(score: LiveScore): boolean {
+    const previous = this.localRelayPreviousScore;
+    if (!previous || previous.inningsId !== score.inningsId) return true;
+
+    const previousVersion = previous.eventVersion;
+    const nextVersion = score.eventVersion;
+    if (typeof previousVersion === 'number' && Number.isFinite(previousVersion)) {
+      return (
+        typeof nextVersion === 'number' &&
+        Number.isFinite(nextVersion) &&
+        nextVersion > previousVersion
+      );
+    }
+    if (typeof nextVersion === 'number' && Number.isFinite(nextVersion)) return true;
+
+    const previousSequence = previous.sequenceNo;
+    const nextSequence = score.sequenceNo;
+    if (typeof previousSequence === 'number' && Number.isFinite(previousSequence)) {
+      return (
+        typeof nextSequence === 'number' &&
+        Number.isFinite(nextSequence) &&
+        nextSequence > previousSequence
+      );
+    }
+    if (typeof nextSequence === 'number' && Number.isFinite(nextSequence)) return true;
+    return true;
   }
 
   private connectLocalObsRelay(): void {
