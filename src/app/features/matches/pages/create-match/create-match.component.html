@@ -44,13 +44,15 @@
             [(value)]="form.format"
           /><small>Controls the match structure.</small>
         </div>
-        <label class="field"
+        @if (form.format === 'CUSTOM') {
+          <label class="field"
           ><span>Overs per innings</span>
           <div class="input-wrap">
             <input name="overs" type="number" min="1" [(ngModel)]="form.overs" /><em>Overs</em>
           </div>
-          <small>Can be adjusted for custom formats.</small></label
+          <small>Choose between 1 and 500 overs for a custom match.</small></label
         >
+        }
         <div class="team-section wide">
           <div class="section-label">
             <span><i></i> The contest</span>
