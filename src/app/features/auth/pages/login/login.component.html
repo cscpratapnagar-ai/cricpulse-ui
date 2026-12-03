@@ -65,7 +65,7 @@
             ><input type="checkbox" [(ngModel)]="remember" name="remember" /><span
               >Keep me signed in</span
             ></label
-          ><a routerLink="/forgot-password">Forgot password?</a>
+          ><a routerLink="/reset-password" target="_blank" rel="noopener noreferrer">Forgot password?</a>
         </div>
         <button class="submit" [disabled]="loading">
           <span>{{ loading ? 'Signing you in...' : 'Sign in to CricketPulse' }}</span
