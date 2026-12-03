@@ -167,3 +167,5 @@ The two-page browser test uses isolated browser contexts, so cookies, local stor
 Both browser clients are expected to reject non-increasing eventVersion values independently; one consumer's successful update does not mask a stale second consumer.
 
 The browser-level parity check asserts the same visible revision independently in each consumer, rather than inferring parity from a shared page state.
+
+The browser test fixture deliberately models only the public STOMP contract; authenticated scorer authorization remains covered by backend integration tests.
