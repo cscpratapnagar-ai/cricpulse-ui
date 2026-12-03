@@ -145,3 +145,95 @@ test('public match centre recovers after the first score snapshot request fails'
   await expect(page.locator('.score')).toContainText('42', { timeout: 12_000 });
   expect(snapshotAttempts).toBeGreaterThanOrEqual(2);
 });
+
+// prettier-ignore
+function sendPublicScore(socket, subscription, messageId, payload) {
+  const headers = [
+    'MESSAGE',
+    'subscription:' + subscription,
+    'message-id:' + messageId,
+    'destination:/topic/public/innings/innings-e2e',
+    'content-type:application/json',
+    '',
+  ];
+  socket.send(headers.join('\n') + '\n' + JSON.stringify(payload) + '\0');
+}
+
+// prettier-ignore
+test('public and OBS viewers reject duplicate and stale scores', async ({ browser }) => {
+  const contexts = await Promise.all([browser.newContext(), browser.newContext()]);
+  const pages = await Promise.all(contexts.map((context) => context.newPage()));
+  const updated = { ...score, runs: 46, legalBalls: 25, eventVersion: 25 };
+  const duplicate = { ...updated, runs: 99 };
+  const stale = { ...score, runs: 44, eventVersion: 24 };
+  const broadcastState = {
+    match,
+    innings: [{ score, battingTeamId: 'team-a', bowlingTeamId: 'team-b' }],
+  };
+
+  for (const page of pages) {
+    await page.addInitScript(() => {
+      // Runtime-config.js is loaded after init scripts and otherwise replaces
+      // this test origin with the deployment's configured broker. Keep the
+      // browser certification hermetic even when that script executes.
+      const testConfig = {
+        get wsOrigin() {
+          return 'ws://127.0.0.1:4200';
+        },
+        set wsOrigin(_value) {
+          // Ignore deployment-provided overrides in this isolated browser test.
+        },
+      };
+      Object.defineProperty(globalThis, '__CRICPULSE_CONFIG__', {
+        configurable: false,
+        enumerable: true,
+        get: () => testConfig,
+        set: (_value) => {
+          // Preserve the local WebSocket origin for the lifetime of the page.
+        },
+      });
+    });
+    await stubPublicMatchApi(page);
+    await page.route('**/broadcast-state', (route) =>
+      route.fulfill({ json: broadcastState }),
+    );
+    // Register on the page before navigation. Playwright's page-level
+    // WebSocket route reliably intercepts the browser's STOMP upgrade before
+    // Angular's dev-server /ws proxy can forward it to an unavailable backend.
+    await page.routeWebSocket(/^ws:\/\/127\.0\.0\.1:4200\/ws(?:\?.*)?$/, (socket) => {
+      // The overlay also opens its optional local OBS relay at :8765/ws.
+      // Leave that local-only channel idle; only the app's STOMP feed gets frames.
+      if (socket.url().includes(':8765/')) return;
+
+      socket.onMessage((message) => {
+        const frame = String(message).replace(/\r\n/g, '\n');
+        if (frame.startsWith('CONNECT\n') || frame.startsWith('STOMP\n')) {
+          socket.send('CONNECTED\nversion:1.2\nheart-beat:0,0\n\n\0');
+          return;
+        }
+        if (!frame.startsWith('SUBSCRIBE\n')) return;
+        const subscription = frame.match(/(?:^|\n)id:([^\n]+)/)?.[1] || 'viewer';
+        const destination = frame.match(/(?:^|\n)destination:([^\n]+)/)?.[1];
+        if (destination !== '/topic/public/innings/innings-e2e') return;
+        sendPublicScore(socket, subscription, 'event-25', updated);
+        sendPublicScore(socket, subscription, 'duplicate-25', duplicate);
+        sendPublicScore(socket, subscription, 'stale-24', stale);
+      });
+    });
+  }
+
+  await Promise.all([
+    pages[0].goto('/match/match-e2e'),
+    pages[1].goto('/broadcast/match-e2e/overlay?mode=strip'),
+  ]);
+  await expect(pages[0].locator('.score')).toContainText('46', { timeout: 10_000 });
+  await expect(pages[1].locator('.legacy-score')).toContainText('46', {
+    timeout: 10_000,
+  });
+  await expect(pages[0].locator('.score')).not.toContainText('99');
+  await expect(pages[1].locator('.legacy-score')).not.toContainText('99');
+  await expect(pages[0].locator('.score')).not.toContainText('44');
+  await expect(pages[1].locator('.legacy-score')).not.toContainText('44');
+
+  await Promise.all(contexts.map((context) => context.close()));
+});

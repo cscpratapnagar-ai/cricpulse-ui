@@ -145,3 +145,38 @@ Automated regression tests simulate a reconnect on the same STOMP client and ver
 
 These are deterministic STOMP client contract tests. They do not claim a live RabbitMQ outage,
 real packet loss, or physical multi-device/OBS staging rehearsal.
+
+
+## Independent public viewer and OBS browser parity
+
+The Chromium broadcast suite now opens two independent browser pages with separate STOMP
+connections: the public Match Centre and the OBS strip overlay. Both begin from the same
+REST innings snapshot, then receive the same simulated public-topic delivery event. The
+suite verifies both render the committed score revision and both reject a duplicate event
+version carrying a conflicting score plus a delayed older revision.
+
+This closes a browser-level consumer-parity gap using two independent clients and real
+Angular rendering. The WebSocket/STOMP server is simulated by Playwright and the REST
+fixtures are deterministic; it is not a live RabbitMQ/backend scoring integration. Backend
+CI separately covers real API/PostgreSQL/STOMP publication and network recovery. A combined
+staging rehearsal with physical scorer, two viewer devices, and OBS/vMix remains required
+before production certification.
+
+The two-page browser test uses isolated browser contexts, so cookies, local storage, and WebSocket sessions are not shared between the public Match Centre and OBS overlay consumers.
+
+Both browser clients are expected to reject non-increasing eventVersion values independently; one consumer's successful update does not mask a stale second consumer.
+
+The browser-level parity check asserts the same visible revision independently in each consumer, rather than inferring parity from a shared page state.
+
+The browser test fixture deliberately models only the public STOMP contract; authenticated scorer authorization remains covered by backend integration tests.
+
+The independent browser regression remains deterministic and does not create, mutate, or deploy a real match.
+
+The Playwright fixture pins the STOMP origin to the local Angular test server so no external backend or broker is contacted.
+
+The simulated STOMP publisher uses the protocol's required blank-line header/body separator and accepts both CONNECT and STOMP negotiation frames.
+
+
+### Browser WebSocket isolation
+
+The independent public viewer/OBS browser scenario intercepts the STOMP `/ws` endpoint independent of host, so the test cannot reach a configured remote deployment. The overlay's optional local OBS relay endpoint (`127.0.0.1:8765/ws`) is isolated separately and does not participate in this authoritative public-feed assertion. Both pages receive their own STOMP connection and subscription; each receives the same version-25 event followed by a conflicting duplicate and a delayed version-24 event.
