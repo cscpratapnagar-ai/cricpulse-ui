@@ -99,6 +99,11 @@ test('OBS overlay recovers after the first broadcast-state snapshot request fail
 }) => {
   let snapshotAttempts = 0;
   await stubPublicMatchApi(page);
+  // Make the fallback match lookup fail too, so this scenario exercises the
+  // bounded broadcast-state retry instead of recovering via the fallback REST path.
+  await page.route('**/api/public/matches/match-e2e', (route) =>
+    route.fulfill({ status: 503, contentType: 'application/json', body: '{}' }),
+  );
   await page.route('**/api/public/matches/match-e2e/broadcast-state', (route) => {
     snapshotAttempts += 1;
     if (snapshotAttempts === 1) {

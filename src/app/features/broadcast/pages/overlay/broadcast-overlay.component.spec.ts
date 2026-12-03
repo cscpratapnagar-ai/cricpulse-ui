@@ -182,33 +182,42 @@ describe('BroadcastOverlayComponent browser runtime', () => {
   });
 
   it('retries the initial broadcast-state request with bounded backoff and recovers', fakeAsync(() => {
-    http.get.and.returnValues(
-      throwError(() => ({ status: 503 })) as never,
-      of({
-        match: {
-          id: 'match-1',
-          name: 'Recovered Match',
-          format: 'T20',
-          status: 'LIVE',
-          teamAId: 'team-a',
-          teamBId: 'team-b',
-          teamAName: 'Falcons',
-          teamBName: 'Titans',
-          currentInningsId: 'innings-1',
-        },
-        innings: [{ score, battingTeamId: 'team-a', bowlingTeamId: 'team-b' }],
-      }) as never,
-    );
+    let broadcastStateAttempts = 0;
+    http.get.and.callFake((url: string) => {
+      if (url.endsWith('/broadcast-state')) {
+        broadcastStateAttempts += 1;
+        if (broadcastStateAttempts === 1) {
+          return throwError(() => ({ status: 503 })) as never;
+        }
+        return of({
+          match: {
+            id: 'match-1',
+            name: 'Recovered Match',
+            format: 'T20',
+            status: 'LIVE',
+            teamAId: 'team-a',
+            teamBId: 'team-b',
+            teamAName: 'Falcons',
+            teamBName: 'Titans',
+            currentInningsId: 'innings-1',
+          },
+          innings: [{ score, battingTeamId: 'team-a', bowlingTeamId: 'team-b' }],
+        }) as never;
+      }
+
+      // The fallback match lookup also fails, so the bounded retry path is exercised.
+      return throwError(() => ({ status: 503 })) as never;
+    });
 
     const component = createOverlay();
     expect(component.broadcastHealth).toBe('ERROR');
-    expect(http.get).toHaveBeenCalledTimes(1);
+    expect(broadcastStateAttempts).toBe(1);
 
     tick(999);
-    expect(http.get).toHaveBeenCalledTimes(1);
+    expect(broadcastStateAttempts).toBe(1);
     tick(1);
 
-    expect(http.get).toHaveBeenCalledTimes(2);
+    expect(broadcastStateAttempts).toBe(2);
     expect(component.broadcastHealth).toBe('LIVE');
     expect(component.match?.name).toBe('Recovered Match');
     expect(component.broadcastError).toBeNull();
