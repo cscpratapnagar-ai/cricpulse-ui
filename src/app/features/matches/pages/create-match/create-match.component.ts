@@ -37,7 +37,6 @@ export class CreateMatchComponent {
     { value: 'T20', label: 'T20' },
     { value: 'T10', label: 'T10' },
     { value: 'ODI', label: 'ODI' },
-    { value: 'TEST', label: 'Test' },
     { value: 'CUSTOM', label: 'Custom format' },
   ];
   get teamOptions(): SelectOption[] {
@@ -87,6 +86,7 @@ export class CreateMatchComponent {
         format: this.form.format,
         teamAId: this.form.teamAId,
         teamBId: this.form.teamBId,
+        totalOvers: this.form.format === 'CUSTOM' ? this.form.overs : null,
         scheduledAt: this.form.scheduledAt ? new Date(this.form.scheduledAt).toISOString() : null,
       })
       .subscribe({
