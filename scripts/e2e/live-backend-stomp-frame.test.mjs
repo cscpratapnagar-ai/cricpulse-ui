@@ -16,7 +16,10 @@ function parseStompFrame(raw) {
     const key = line.slice(0, index);
     if (!(key in headers)) headers[key] = line.slice(index + 1);
   }
-  const body = frame.slice(separator + 2).split('\0', 1)[0].trim();
+  const body = frame
+    .slice(separator + 2)
+    .split('\0', 1)[0]
+    .trim();
   return { command, headers, body };
 }
 

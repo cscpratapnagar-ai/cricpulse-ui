@@ -5,7 +5,9 @@ const matchId = process.env.CRICPULSE_MATCH_ID;
 const timeoutMs = Number(process.env.CRICPULSE_WAIT_TIMEOUT_MS || 300_000);
 
 function parseScore(value, label) {
-  const match = String(value || '').trim().match(/^(\d+)\s*\/\s*(\d+)$/);
+  const match = String(value || '')
+    .trim()
+    .match(/^(\d+)\s*\/\s*(\d+)$/);
   if (!match) throw new Error(label + ' must use runs/wickets format, e.g. 46/1');
   return { runs: Number(match[1]), wickets: Number(match[2]) };
 }
@@ -32,7 +34,10 @@ function parseStompFrame(raw) {
     if (!(key in headers)) headers[key] = line.slice(index + 1);
   }
 
-  const body = frame.slice(separator + 2).split('\0', 1)[0].trim();
+  const body = frame
+    .slice(separator + 2)
+    .split('\0', 1)[0]
+    .trim();
   return { command, headers, body };
 }
 
@@ -94,7 +99,10 @@ test('live backend score reaches subscribed Match Centre and OBS browser viewers
       )
       .sort((a, b) => Number(b.eventVersion) - Number(a.eventVersion))[0];
 
-    expect(currentScore, 'snapshot must contain a versioned innings score for this match').toBeTruthy();
+    expect(
+      currentScore,
+      'snapshot must contain a versioned innings score for this match',
+    ).toBeTruthy();
     expect(Number(currentScore.runs)).toBe(initial.runs);
     expect(Number(currentScore.wickets)).toBe(initial.wickets);
 
@@ -159,14 +167,11 @@ test('live backend score reaches subscribed Match Centre and OBS browser viewers
     );
 
     await expect
-      .poll(
-        () => sessions.every((session) => session.connected && session.subscribed),
-        {
-          timeout: 30_000,
-          message: 'both browsers must complete STOMP CONNECTED and subscribe to ' + destination,
-          intervals: [100, 250, 500, 1000],
-        },
-      )
+      .poll(() => sessions.every((session) => session.connected && session.subscribed), {
+        timeout: 30_000,
+        message: 'both browsers must complete STOMP CONNECTED and subscribe to ' + destination,
+        intervals: [100, 250, 500, 1000],
+      })
       .toBeTruthy();
 
     console.log(
@@ -199,7 +204,8 @@ test('live backend score reaches subscribed Match Centre and OBS browser viewers
           ),
         {
           timeout: timeoutMs,
-          message: 'both browsers must receive the newer live STOMP event from the public innings topic',
+          message:
+            'both browsers must receive the newer live STOMP event from the public innings topic',
           intervals: [250, 500, 1000, 2000],
         },
       )
