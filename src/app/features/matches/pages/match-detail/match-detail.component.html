@@ -49,6 +49,12 @@
             >
           }
           <a
+            class="primary broadcast-launch"
+            [routerLink]="['/broadcast', match.id, 'control']"
+            aria-label="Open Broadcast Studio"
+            >Broadcast Studio <b>↗</b></a
+          >
+          <a
             class="icon-action"
             [routerLink]="['/matches', match.id, 'scorecard']"
             title="Scorecard"
@@ -149,6 +155,13 @@
           <a class="flow-step accent-step" [routerLink]="['/matches', match.id, 'live-scoring']"
             ><div class="step-no">04</div>
             <div class="flow-copy"><b>Live scoring</b><span>Launch the scoring console</span></div>
+            <i>→</i></a
+          >
+          <a class="flow-step broadcast-flow-step" [routerLink]="['/broadcast', match.id, 'control']"
+            ><div class="step-no">05</div>
+            <div class="flow-copy">
+              <b>Broadcast Studio</b><span>Configure OBS, live overlays & sponsor graphics</span>
+            </div>
             <i>→</i></a
           >
         </div>
