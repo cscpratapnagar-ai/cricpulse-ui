@@ -6,9 +6,7 @@ import {
   MatchdayFixtureReadiness,
   TournamentMatchdayReadinessResponse,
 } from '../../models/tournament-matchday-readiness.model';
-import {
-  TournamentMatchdayReadinessService,
-} from '../../services/tournament-matchday-readiness.service';
+import { TournamentMatchdayReadinessService } from '../../services/tournament-matchday-readiness.service';
 
 interface ChecklistItem {
   label: string;
@@ -27,9 +25,7 @@ type ReadinessFilter = 'ALL' | 'ATTENTION' | 'READY' | 'LIVE' | 'COMPLETED';
 })
 export class TournamentMatchdayReadinessComponent {
   private readonly route = inject(ActivatedRoute);
-  private readonly readinessService = inject(
-    TournamentMatchdayReadinessService,
-  );
+  private readonly readinessService = inject(TournamentMatchdayReadinessService);
   readonly id = this.route.snapshot.paramMap.get('id') || '';
 
   data: TournamentMatchdayReadinessResponse | null = null;
@@ -75,13 +71,12 @@ export class TournamentMatchdayReadinessComponent {
             fixtures: Array.isArray(response.fixtures) ? response.fixtures : [],
             totalFixtures: Number.isFinite(response.totalFixtures)
               ? response.totalFixtures
-              : response.fixtures?.length ?? 0,
+              : (response.fixtures?.length ?? 0),
           };
         },
         error: (httpError) => {
           this.error =
-            httpError?.error?.message ||
-            'Could not load readiness. Check access and try again.';
+            httpError?.error?.message || 'Could not load readiness. Check access and try again.';
         },
       });
   }
@@ -99,9 +94,7 @@ export class TournamentMatchdayReadinessComponent {
   }
 
   get completedCount(): number {
-    return this.fixtures.filter(
-      (fixture) => fixture.status === 'COMPLETED',
-    ).length;
+    return this.fixtures.filter((fixture) => fixture.status === 'COMPLETED').length;
   }
 
   get attentionCount(): number {
@@ -121,9 +114,7 @@ export class TournamentMatchdayReadinessComponent {
       case 'LIVE':
         return this.fixtures.filter((fixture) => fixture.status === 'LIVE');
       case 'COMPLETED':
-        return this.fixtures.filter(
-          (fixture) => fixture.status === 'COMPLETED',
-        );
+        return this.fixtures.filter((fixture) => fixture.status === 'COMPLETED');
       default:
         return this.fixtures;
     }
@@ -173,9 +164,7 @@ export class TournamentMatchdayReadinessComponent {
   }
 
   broadcastLabel(fixture: MatchdayFixtureReadiness): string {
-    return fixture.broadcastPackageActive
-      ? 'Open broadcast desk'
-      : 'View broadcast access';
+    return fixture.broadcastPackageActive ? 'Open broadcast desk' : 'View broadcast access';
   }
 
   broadcastRoute(fixture: MatchdayFixtureReadiness): string[] {

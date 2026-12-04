@@ -1,9 +1,5 @@
-import {
-  MatchdayFixtureReadiness,
-} from '../../models/tournament-matchday-readiness.model';
-import {
-  TournamentMatchdayReadinessComponent,
-} from './tournament-matchday-readiness.component';
+import { MatchdayFixtureReadiness } from '../../models/tournament-matchday-readiness.model';
+import { TournamentMatchdayReadinessComponent } from './tournament-matchday-readiness.component';
 
 describe('TournamentMatchdayReadinessComponent', () => {
   function createComponent(): TournamentMatchdayReadinessComponent {
@@ -29,9 +25,7 @@ describe('TournamentMatchdayReadinessComponent', () => {
     return component;
   }
 
-  function fixture(
-    overrides: Partial<MatchdayFixtureReadiness> = {},
-  ): MatchdayFixtureReadiness {
+  function fixture(overrides: Partial<MatchdayFixtureReadiness> = {}): MatchdayFixtureReadiness {
     return {
       matchId: 'm-1',
       fixtureNumber: 1,
@@ -65,9 +59,7 @@ describe('TournamentMatchdayReadinessComponent', () => {
 
   it('does not require broadcast for scoring readiness', () => {
     const component = createComponent();
-    expect(
-      component.isReady(fixture({ broadcastPackageActive: false })),
-    ).toBeTrue();
+    expect(component.isReady(fixture({ broadcastPackageActive: false }))).toBeTrue();
   });
 
   it('routes each incomplete setup action', () => {
@@ -87,9 +79,7 @@ describe('TournamentMatchdayReadinessComponent', () => {
       'm-1',
       'toss',
     ]);
-    expect(
-      component.primaryRoute(fixture({ scorerCount: 0 })),
-    ).toEqual(['/matches', 'm-1']);
+    expect(component.primaryRoute(fixture({ scorerCount: 0 }))).toEqual(['/matches', 'm-1']);
   });
 
   it('routes live and completed matches to scoring and result screens', () => {
@@ -108,18 +98,11 @@ describe('TournamentMatchdayReadinessComponent', () => {
 
   it('filters fixtures locally from the aggregate snapshot', () => {
     const component = createComponent();
-    component.data!.fixtures = [
-      fixture(),
-      fixture({ matchId: 'm-2', scorerCount: 0 }),
-    ];
+    component.data!.fixtures = [fixture(), fixture({ matchId: 'm-2', scorerCount: 0 })];
     component.setFilter('ATTENTION');
-    expect(
-      component.visibleMatches.map((item) => item.matchId),
-    ).toEqual(['m-2']);
+    expect(component.visibleMatches.map((item) => item.matchId)).toEqual(['m-2']);
     component.setFilter('READY');
-    expect(
-      component.visibleMatches.map((item) => item.matchId),
-    ).toEqual(['m-1']);
+    expect(component.visibleMatches.map((item) => item.matchId)).toEqual(['m-1']);
   });
 
   it('shows staff counts and selects the broadcast route', () => {
@@ -129,16 +112,8 @@ describe('TournamentMatchdayReadinessComponent', () => {
     expect(active.scorerCount).toBe(1);
     expect(active.umpireCount).toBe(2);
     expect(active.streamerCount).toBe(1);
-    expect(component.broadcastRoute(active)).toEqual([
-      '/broadcast',
-      'm-1',
-      'control',
-    ]);
-    expect(component.broadcastRoute(inactive)).toEqual([
-      '/broadcast',
-      'm-1',
-      'access',
-    ]);
+    expect(component.broadcastRoute(active)).toEqual(['/broadcast', 'm-1', 'control']);
+    expect(component.broadcastRoute(inactive)).toEqual(['/broadcast', 'm-1', 'access']);
   });
 
   it('preserves the existing snapshot after refresh errors', () => {
