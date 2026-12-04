@@ -17,12 +17,7 @@
           {{ tournament.format }} · {{ tournament.overs }} overs · {{ fixtures.length }} fixtures
         </p>
       </div>
-      <button
-        type="button"
-        class="refresh-button"
-        [disabled]="refreshing"
-        (click)="refresh()"
-      >
+      <button type="button" class="refresh-button" [disabled]="refreshing" (click)="refresh()">
         {{ refreshing ? 'Refreshing…' : '↻ Refresh readiness' }}
       </button>
     </header>
@@ -57,11 +52,7 @@
         <p>Readiness is calculated from saved match data, not local assumptions.</p>
       </div>
       <div class="filter-list" aria-label="Filter fixtures">
-        <button
-          type="button"
-          [class.active]="filter === 'ALL'"
-          (click)="setFilter('ALL')"
-        >
+        <button type="button" [class.active]="filter === 'ALL'" (click)="setFilter('ALL')">
           All
         </button>
         <button
@@ -71,18 +62,10 @@
         >
           Needs attention
         </button>
-        <button
-          type="button"
-          [class.active]="filter === 'READY'"
-          (click)="setFilter('READY')"
-        >
+        <button type="button" [class.active]="filter === 'READY'" (click)="setFilter('READY')">
           Ready
         </button>
-        <button
-          type="button"
-          [class.active]="filter === 'LIVE'"
-          (click)="setFilter('LIVE')"
-        >
+        <button type="button" [class.active]="filter === 'LIVE'" (click)="setFilter('LIVE')">
           Live
         </button>
         <button
