@@ -916,11 +916,18 @@ describe('BroadcastOverlayComponent browser runtime', () => {
 
   it('cancels an in-flight broadcast-state request when the overlay is destroyed', () => {
     const pendingRequest = new Subject<{
-      match: { id: string; name: string; status: string; currentInningsId: string };
+      match: {
+        id: string;
+        name: string;
+        status: string;
+        currentInningsId: string;
+      };
       innings: { score: LiveScore }[];
     }>();
     let requestFinalized = false;
-    http.get.and.returnValue(pendingRequest.pipe(finalize(() => (requestFinalized = true))) as never);
+    http.get.and.returnValue(
+      pendingRequest.pipe(finalize(() => (requestFinalized = true))) as never,
+    );
 
     const component = createOverlay();
     expect((component as any).refreshInFlight).toBeTrue();
@@ -930,7 +937,12 @@ describe('BroadcastOverlayComponent browser runtime', () => {
 
     expect(requestFinalized).toBeTrue();
     pendingRequest.next({
-      match: { id: 'match-1', name: 'Late response', status: 'LIVE', currentInningsId: 'innings-1' },
+      match: {
+        id: 'match-1',
+        name: 'Late response',
+        status: 'LIVE',
+        currentInningsId: 'innings-1',
+      },
       innings: [{ score }],
     });
     expect(component.match).toBeNull();
