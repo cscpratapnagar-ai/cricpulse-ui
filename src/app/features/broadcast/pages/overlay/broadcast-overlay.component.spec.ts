@@ -973,7 +973,7 @@ describe('BroadcastOverlayComponent browser runtime', () => {
       (component as any).acceptLocalScoreMessage({
         source: 'cricpulse-scorer',
         matchId: 'match-1',
-        score: { ...score, inningsId },
+        score: { ...score, inningsId, inningsNumber: inningsId === 'innings-2' ? 2 : 1 },
       });
 
     acceptMessage('innings-1');
