@@ -660,6 +660,86 @@ describe('ObsSceneControllerComponent', () => {
     fixture.destroy();
   });
 
+  it('renders live match context and the operator command deck from the authoritative score feed', () => {
+    const fixture = TestBed.createComponent(ObsSceneControllerComponent);
+    const component = fixture.componentInstance;
+    component.liveMatchName = 'Final · Tigers vs Lions';
+    component.liveMatchStatus = 'LIVE';
+    component.automationFeedStatus = 'LIVE';
+    component.onAutomationScore(
+      {
+        inningsId: 'innings-1',
+        runs: 48,
+        wickets: 2,
+        legalBalls: 31,
+        eventVersion: 12,
+      },
+      { name: 'Final · Tigers vs Lions', status: 'LIVE' },
+    );
+
+    fixture.detectChanges();
+
+    const overview = fixture.nativeElement.querySelector('.operator-overview') as HTMLElement;
+    expect(overview.textContent).toContain('Final · Tigers vs Lions');
+    expect(overview.textContent).toContain('48/2');
+    expect(overview.textContent).toContain('5.1');
+    expect(overview.textContent).toContain('9.29');
+    expect(overview.textContent).toContain('Quick production actions');
+    expect(overview.textContent).toContain('Production timeline');
+    fixture.destroy();
+  });
+
+  it('records deduplicated scoring events in the operator timeline', () => {
+    const component = TestBed.createComponent(ObsSceneControllerComponent).componentInstance;
+    component.onAutomationScore({
+      inningsId: 'innings-1',
+      runs: 0,
+      wickets: 0,
+      legalBalls: 0,
+      eventVersion: 1,
+    });
+    const fourScore = {
+      inningsId: 'innings-1',
+      runs: 4,
+      wickets: 0,
+      legalBalls: 1,
+      eventVersion: 2,
+      eventId: 'delivery-2',
+      recentBalls: [{ deliveryId: 'delivery-2', totalRuns: 4, legalDelivery: true }],
+    };
+
+    component.onAutomationScore(fourScore);
+    component.onAutomationScore(fourScore);
+
+    expect(component.liveScoreSnapshot?.runs).toBe(4);
+    expect(component.liveOversDisplay).toBe('0.1');
+    expect(component.liveRunRateDisplay).toBe('24.00');
+    expect(component.operatorTimeline.length).toBe(1);
+    expect(component.operatorTimeline[0].title).toBe('Four');
+    expect(component.operatorTimeline[0].detail).toContain('Score 4/0');
+  });
+
+  it('rejects stale score revisions without regressing operator context', () => {
+    const component = TestBed.createComponent(ObsSceneControllerComponent).componentInstance;
+    component.onAutomationScore({
+      inningsId: 'innings-1',
+      runs: 18,
+      wickets: 1,
+      legalBalls: 12,
+      eventVersion: 8,
+    });
+    component.onAutomationScore({
+      inningsId: 'innings-1',
+      runs: 9,
+      wickets: 1,
+      legalBalls: 8,
+      eventVersion: 7,
+    });
+
+    expect(component.liveScoreSnapshot?.runs).toBe(18);
+    expect(component.liveOversDisplay).toBe('2.0');
+  });
+
   it('disconnects on manual action and component teardown', () => {
     const fixture = TestBed.createComponent(ObsSceneControllerComponent);
     fixture.componentInstance.disconnect();

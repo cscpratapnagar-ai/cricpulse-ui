@@ -48,6 +48,7 @@ interface ObsAutomationScore {
   runs: number;
   wickets: number;
   legalBalls: number;
+  totalOvers?: number | null;
   status?: string;
   eventVersion?: number;
   eventId?: string;
@@ -72,6 +73,16 @@ interface ScenePreset {
   key: ScenePresetKey;
   label: string;
   sceneName: string;
+}
+
+type OperatorTimelineKind = 'SCORING' | 'SCENE' | 'SYSTEM';
+
+interface OperatorTimelineEntry {
+  id: string;
+  kind: OperatorTimelineKind;
+  title: string;
+  detail: string;
+  occurredAt: Date;
 }
 
 interface ObsConnectionProfile {
@@ -113,6 +124,12 @@ export class ObsSceneControllerComponent implements OnDestroy {
   switching = false;
   error = '';
   notice = '';
+  liveScoreSnapshot: ObsAutomationScore | null = null;
+  liveMatchName = 'Waiting for match feed';
+  liveMatchStatus = 'WAITING';
+  automationFeedStatus: 'STOPPED' | 'CONNECTING' | 'LIVE' | 'ERROR' = 'STOPPED';
+  operatorTimeline: OperatorTimelineEntry[] = [];
+  private readonly operatorTimelineIds = new Set<string>();
 
   readonly presetLabels: Record<ScenePresetKey, string> = {
     main: 'Main Broadcast',
@@ -254,6 +271,7 @@ export class ObsSceneControllerComponent implements OnDestroy {
         }
         this.currentScene = sceneName;
         this.selectedScene = sceneName;
+        this.recordSceneChange(sceneName);
         this.notice = `OBS program scene changed to “${sceneName}”.`;
       }),
     );
@@ -575,6 +593,7 @@ export class ObsSceneControllerComponent implements OnDestroy {
 
   setAutomationEnabled(enabled: boolean): void {
     this.automationEnabled = enabled;
+    this.automationFeedStatus = enabled ? 'CONNECTING' : 'STOPPED';
     this.persistPreferences();
     if (enabled) {
       this.previousAutomationScore = null;
@@ -715,6 +734,11 @@ export class ObsSceneControllerComponent implements OnDestroy {
     if (this.isStaleAutomationScore(score)) return;
     const previous = this.previousAutomationScore;
     const events = this.detectAutomationEvents(score, previous, match?.status);
+    this.liveScoreSnapshot = score;
+    this.liveMatchName = match?.name || this.liveMatchName;
+    this.liveMatchStatus = match?.status || score.status || this.liveMatchStatus;
+    this.automationFeedStatus = 'LIVE';
+    this.recordScoringEvents(score, events);
     this.previousAutomationScore = score;
     if (match?.status) this.previousAutomationMatchStatus = match.status;
     if (!this.automationEnabled || !this.obs.connected || !events.length) return;
@@ -751,6 +775,92 @@ export class ObsSceneControllerComponent implements OnDestroy {
     this.automationStatus = disabled
       ? 'Detected event rules are disabled.'
       : 'Detected events were skipped by cooldown or have no assigned scene.';
+  }
+
+  private recordScoringEvents(score: ObsAutomationScore, events: AutomationEvent[]): void {
+    const overs = `${Math.floor(score.legalBalls / 6)}.${score.legalBalls % 6}`;
+    const revision =
+      score.eventId ||
+      String(
+        score.eventVersion ??
+          score.sequenceNo ??
+          `${score.runs}:${score.wickets}:${score.legalBalls}`,
+      );
+    for (const event of events) {
+      const id = `${score.inningsId}:${revision}:${event}`;
+      if (this.operatorTimelineIds.has(id)) continue;
+      this.operatorTimelineIds.add(id);
+      const rule = this.automationRules.find((item) => item.event === event);
+      this.operatorTimeline.unshift({
+        id,
+        kind: 'SCORING',
+        title: rule?.label || event.replaceAll('_', ' '),
+        detail: `Score ${score.runs}/${score.wickets} · ${overs} overs`,
+        occurredAt: new Date(),
+      });
+    }
+    this.operatorTimeline = this.operatorTimeline.slice(0, 10);
+    while (this.operatorTimelineIds.size > 100) {
+      const oldest = this.operatorTimelineIds.values().next().value;
+      if (!oldest) break;
+      this.operatorTimelineIds.delete(oldest);
+    }
+  }
+
+  get automationFeedStatusLabel(): string {
+    if (this.automationFeedStatus === 'LIVE') return 'Score feed live';
+    if (this.automationFeedStatus === 'CONNECTING') return 'Connecting score feed';
+    if (this.automationFeedStatus === 'ERROR') return 'Score feed unavailable';
+    return 'Score feed stopped';
+  }
+
+  get liveScoreDisplay(): string {
+    return this.liveScoreSnapshot
+      ? `${this.liveScoreSnapshot.runs}/${this.liveScoreSnapshot.wickets}`
+      : '—';
+  }
+
+  get liveInningsLabel(): string {
+    return this.liveScoreSnapshot
+      ? `Innings ${this.liveScoreSnapshot.inningsId || '—'}`
+      : 'Waiting for first score snapshot';
+  }
+
+  get liveOversContextLabel(): string {
+    return this.liveScoreSnapshot?.totalOvers
+      ? `of ${this.liveScoreSnapshot.totalOvers} overs`
+      : 'Legal deliveries';
+  }
+
+  get obsSceneContextLabel(): string {
+    return this.connectionState === 'CONNECTED' ? 'OBS output state' : 'Connect OBS to read output';
+  }
+
+  get liveMatchStatusLabel(): string {
+    return this.liveMatchStatus.replaceAll('_', ' ');
+  }
+
+  get liveOversDisplay(): string {
+    const balls = this.liveScoreSnapshot?.legalBalls;
+    return typeof balls === 'number' ? `${Math.floor(balls / 6)}.${balls % 6}` : '—';
+  }
+
+  get liveRunRateDisplay(): string {
+    const score = this.liveScoreSnapshot;
+    if (!score || score.legalBalls <= 0) return '—';
+    return ((score.runs * 6) / score.legalBalls).toFixed(2);
+  }
+
+  private recordSceneChange(sceneName: string): void {
+    const id = `scene:${sceneName}:${Date.now()}`;
+    this.operatorTimeline.unshift({
+      id,
+      kind: 'SCENE',
+      title: 'Program scene changed',
+      detail: sceneName,
+      occurredAt: new Date(),
+    });
+    this.operatorTimeline = this.operatorTimeline.slice(0, 10);
   }
 
   private isStaleAutomationScore(score: ObsAutomationScore): boolean {
@@ -870,6 +980,7 @@ export class ObsSceneControllerComponent implements OnDestroy {
   }
 
   private startAutomationFeeds(): void {
+    this.automationFeedStatus = 'CONNECTING';
     if (typeof BroadcastChannel !== 'undefined' && !this.automationChannel) {
       this.automationChannel = new BroadcastChannel('cricpulse-live-score');
       this.automationChannel.onmessage = (event: MessageEvent<AutomationScoreMessage>) =>
@@ -900,7 +1011,13 @@ export class ObsSceneControllerComponent implements OnDestroy {
       )
       .subscribe((state) => {
         if (generation !== this.automationFeedGeneration || !this.automationEnabled) return;
-        if (!state) return;
+        if (!state) {
+          this.automationFeedStatus = 'ERROR';
+          return;
+        }
+        this.automationFeedStatus = 'LIVE';
+        this.liveMatchName = state.match?.name || this.liveMatchName;
+        this.liveMatchStatus = state.match?.status || this.liveMatchStatus;
         const innings = state.innings || [];
         const currentId =
           state.match.currentInningsId ||
@@ -919,6 +1036,7 @@ export class ObsSceneControllerComponent implements OnDestroy {
           },
           error: () => {
             this.automationWatchedInningsId = '';
+            this.automationFeedStatus = 'ERROR';
           },
         });
       });
@@ -971,6 +1089,7 @@ export class ObsSceneControllerComponent implements OnDestroy {
   }
 
   private stopAutomationFeeds(): void {
+    this.automationFeedStatus = 'STOPPED';
     this.automationFeedGeneration += 1;
     this.automationFeedInFlight = false;
     this.automationPollTimer && clearInterval(this.automationPollTimer);
@@ -1004,6 +1123,7 @@ export class ObsSceneControllerComponent implements OnDestroy {
       // OBS SceneChanged events provide the authoritative scene; query as a fallback.
       this.currentScene = await this.obs.currentScene();
       this.selectedScene = this.currentScene;
+      this.recordSceneChange(this.currentScene);
       this.notice = `Switched to “${this.currentScene}”.`;
     } catch (error) {
       this.error = error instanceof Error ? error.message : 'Scene switch failed.';
