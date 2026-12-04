@@ -234,9 +234,7 @@ export class ScorerComponent implements OnDestroy {
         next: () => {
           this.leaseReady = true;
           this.leaseMessage = 'Scorer session secured';
-          this.subscriptions.add(
-            interval(10_000).subscribe(() => this.renewScorerLease()),
-          );
+          this.subscriptions.add(interval(10_000).subscribe(() => this.renewScorerLease()));
         },
         error: (error) => {
           this.leaseReady = false;
