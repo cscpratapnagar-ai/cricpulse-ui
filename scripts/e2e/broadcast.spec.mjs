@@ -461,7 +461,6 @@ test('OBS auto overlay preserves event order through reconnect, replay and innin
   await expect(page.locator('.innings-ribbon')).not.toContainText('999');
 });
 
-
 // prettier-ignore
 test('OBS overlay certifies the full match lifecycle from innings break to official result', async ({
   page,
