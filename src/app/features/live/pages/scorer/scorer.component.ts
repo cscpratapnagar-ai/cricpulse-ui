@@ -311,11 +311,9 @@ export class ScorerComponent implements OnDestroy {
     };
     this.pendingCommandId ||= createScoringCommandId();
     this.http
-      .post<LiveScore>(
-        `${API_BASE_URL}/scoring/innings/${this.inningsId}/deliveries`,
-        payload,
-        { headers: scoringDeliveryHeaders(this.pendingCommandId, this.leaseToken) },
-      )
+      .post<LiveScore>(`${API_BASE_URL}/scoring/innings/${this.inningsId}/deliveries`, payload, {
+        headers: scoringDeliveryHeaders(this.pendingCommandId, this.leaseToken),
+      })
       .subscribe({
         next: () => {
           this.pendingCommandId = '';
