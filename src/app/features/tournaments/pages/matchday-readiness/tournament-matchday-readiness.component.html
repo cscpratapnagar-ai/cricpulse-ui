@@ -2,7 +2,9 @@
   <a class="back-link" [routerLink]="['/tournaments', id]">← Tournament command center</a>
 
   @if (loading) {
-    <section class="state-card" role="status" aria-live="polite">Loading match-day readiness…</section>
+    <section class="state-card" role="status" aria-live="polite">
+      Loading match-day readiness…
+    </section>
   } @else if (error && !tournament) {
     <section class="state-card error-state" role="alert">
       <h2>Readiness board unavailable</h2>
@@ -14,7 +16,10 @@
       <div>
         <span class="eyebrow">CRICPULSE · MATCH-DAY CONTROL</span>
         <h1>{{ tournament.name }}</h1>
-        <p>{{ tournament.format }} · {{ tournament.overs }} overs · {{ data?.totalFixtures ?? fixtures.length }} fixtures</p>
+        <p>
+          {{ tournament.format }} · {{ tournament.overs }} overs ·
+          {{ data?.totalFixtures ?? fixtures.length }} fixtures
+        </p>
       </div>
       <button type="button" class="refresh-button" [disabled]="refreshing" (click)="refresh()">
         {{ refreshing ? 'Refreshing…' : '↻ Refresh readiness' }}
@@ -55,23 +60,76 @@
         <p>One tournament snapshot supplies the readiness data for every fixture.</p>
       </div>
       <div class="filter-list" aria-label="Filter fixtures">
-        <button type="button" [class.active]="filter === 'ALL'" [attr.aria-pressed]="filter === 'ALL'" (click)="setFilter('ALL')">All</button>
-        <button type="button" [class.active]="filter === 'ATTENTION'" [attr.aria-pressed]="filter === 'ATTENTION'" (click)="setFilter('ATTENTION')">Needs attention</button>
-        <button type="button" [class.active]="filter === 'READY'" [attr.aria-pressed]="filter === 'READY'" (click)="setFilter('READY')">Ready</button>
-        <button type="button" [class.active]="filter === 'LIVE'" [attr.aria-pressed]="filter === 'LIVE'" (click)="setFilter('LIVE')">Live</button>
-        <button type="button" [class.active]="filter === 'COMPLETED'" [attr.aria-pressed]="filter === 'COMPLETED'" (click)="setFilter('COMPLETED')">Completed</button>
+        <button
+          type="button"
+          [class.active]="filter === 'ALL'"
+          [attr.aria-pressed]="filter === 'ALL'"
+          (click)="setFilter('ALL')"
+        >
+          All
+        </button>
+        <button
+          type="button"
+          [class.active]="filter === 'ATTENTION'"
+          [attr.aria-pressed]="filter === 'ATTENTION'"
+          (click)="setFilter('ATTENTION')"
+        >
+          Needs attention
+        </button>
+        <button
+          type="button"
+          [class.active]="filter === 'READY'"
+          [attr.aria-pressed]="filter === 'READY'"
+          (click)="setFilter('READY')"
+        >
+          Ready
+        </button>
+        <button
+          type="button"
+          [class.active]="filter === 'LIVE'"
+          [attr.aria-pressed]="filter === 'LIVE'"
+          (click)="setFilter('LIVE')"
+        >
+          Live
+        </button>
+        <button
+          type="button"
+          [class.active]="filter === 'COMPLETED'"
+          [attr.aria-pressed]="filter === 'COMPLETED'"
+          (click)="setFilter('COMPLETED')"
+        >
+          Completed
+        </button>
       </div>
     </section>
 
     @if (visibleMatches.length) {
       <div class="fixture-grid">
         @for (fixture of visibleMatches; track fixture.matchId) {
-          <article class="fixture-card" [class.fixture-ready]="isReady(fixture)" [class.fixture-live]="fixture.status === 'LIVE'">
+          <article
+            class="fixture-card"
+            [class.fixture-ready]="isReady(fixture)"
+            [class.fixture-live]="fixture.status === 'LIVE'"
+          >
             <header class="fixture-card-head">
               <div>
-                <span class="fixture-kicker">#{{ fixture.fixtureNumber || '—' }} · {{ fixture.stage }}</span>
-                <span class="status-pill" [class.status-ready]="isReady(fixture)" [class.status-live]="fixture.status === 'LIVE'">
-                  {{ fixture.status === 'COMPLETED' ? 'COMPLETED' : fixture.status === 'LIVE' ? 'LIVE' : isReady(fixture) ? 'READY' : 'ACTION REQUIRED' }}
+                <span class="fixture-kicker">
+                  #{{ fixture.fixtureNumber || '—' }} · {{ fixture.stage }}
+                </span>
+                <span
+                  class="status-pill"
+                  [class.status-ready]="isReady(fixture)"
+                  [class.status-live]="fixture.status === 'LIVE'"
+                >
+                  {{
+                    fixture.status === 'COMPLETED'
+                      ? 'COMPLETED'
+                      : fixture.status === 'LIVE'
+                        ? 'LIVE'
+                        : isReady(fixture)
+                          ? 'READY'
+                          : 'ACTION REQUIRED'
+                  }}
                 </span>
               </div>
               <span class="fixture-time">{{ scheduledLabel(fixture.scheduledAt) }}</span>
@@ -87,7 +145,9 @@
             <div class="readiness-checks">
               @for (item of checklist(fixture); track item.label) {
                 <div class="check-row" [class.check-complete]="item.complete">
-                  <span class="check-icon" aria-hidden="true">{{ item.complete ? '✓' : '!' }}</span>
+                  <span class="check-icon" aria-hidden="true">
+                    {{ item.complete ? '✓' : '!' }}
+                  </span>
                   <span class="check-copy">
                     <strong>{{ item.label }}</strong>
                     <small>{{ item.detail }}</small>
@@ -98,23 +158,45 @@
             </div>
 
             <section class="staff-summary" aria-label="Match staff assignments">
-              <div><strong>{{ fixture.scorerCount }}</strong><small>Scorers</small></div>
-              <div><strong>{{ fixture.umpireCount }}</strong><small>Umpires</small></div>
-              <div><strong>{{ fixture.streamerCount }}</strong><small>Streamers</small></div>
+              <div>
+                <strong>{{ fixture.scorerCount }}</strong>
+                <small>Scorers</small>
+              </div>
+              <div>
+                <strong>{{ fixture.umpireCount }}</strong>
+                <small>Umpires</small>
+              </div>
+              <div>
+                <strong>{{ fixture.streamerCount }}</strong>
+                <small>Streamers</small>
+              </div>
             </section>
 
             <div class="broadcast-strip">
-              <span class="broadcast-indicator" [class.broadcast-enabled]="fixture.broadcastPackageActive"></span>
+              <span
+                class="broadcast-indicator"
+                [class.broadcast-enabled]="fixture.broadcastPackageActive"
+              ></span>
               <div>
                 <strong>Broadcast add-on</strong>
-                <small>{{ fixture.broadcastPackageActive ? 'Package active for this tournament' : 'Package not active' }}</small>
+                <small>
+                  {{
+                    fixture.broadcastPackageActive
+                      ? 'Package active for this tournament'
+                      : 'Package not active'
+                  }}
+                </small>
               </div>
               <a [routerLink]="broadcastRoute(fixture)">{{ broadcastLabel(fixture) }} →</a>
             </div>
 
             <footer class="fixture-actions">
-              <a class="primary-button" [routerLink]="primaryRoute(fixture)">{{ primaryLabel(fixture) }} →</a>
-              <a class="secondary-button" [routerLink]="['/matches', fixture.matchId]">Match overview</a>
+              <a class="primary-button" [routerLink]="primaryRoute(fixture)">
+                {{ primaryLabel(fixture) }} →
+              </a>
+              <a class="secondary-button" [routerLink]="['/matches', fixture.matchId]">
+                Match overview
+              </a>
             </footer>
           </article>
         }
@@ -122,15 +204,21 @@
     } @else {
       <section class="state-card empty-state">
         <h3>{{ fixtures.length ? 'No fixtures in this view' : 'No fixtures created yet' }}</h3>
-        <p>{{ fixtures.length ? 'Change the filter to see other fixtures.' : 'Create or generate fixtures from the tournament command center.' }}</p>
+        <p>
+          {{
+            fixtures.length
+              ? 'Change the filter to see other fixtures.'
+              : 'Create or generate fixtures from the tournament command center.'
+          }}
+        </p>
         <a class="secondary-button" [routerLink]="['/tournaments', id]">Open tournament</a>
       </section>
     }
 
     <p class="board-note">
-      Readiness requires a scheduled kickoff, at least 11 selected players per team, a recorded toss and an assigned scorer.
-      Broadcast entitlement is displayed separately and does not block match scoring. Setup actions remain subject to the
-      destination screen’s role and access guards.
+      Readiness requires a scheduled kickoff, at least 11 selected players per team, a recorded toss
+      and an assigned scorer. Broadcast entitlement is displayed separately and does not block match
+      scoring. Setup actions remain subject to the destination screen’s role and access guards.
     </p>
   } @else {
     <section class="state-card">

@@ -139,7 +139,8 @@ export class TournamentMatchdayReadinessComponent {
       {
         label: 'Playing XI',
         complete: fixture.teamAXiCount >= 11 && fixture.teamBXiCount >= 11,
-        detail: `${fixture.teamAName} ${fixture.teamAXiCount}/11 · ${fixture.teamBName} ${fixture.teamBXiCount}/11`,
+        detail:
+          `${fixture.teamAName} ${fixture.teamAXiCount}/11 · ${fixture.teamBName} ${fixture.teamBXiCount}/11`,
       },
       {
         label: 'Toss recorded',
@@ -149,7 +150,10 @@ export class TournamentMatchdayReadinessComponent {
       {
         label: 'Scorer assigned',
         complete: fixture.scorerCount > 0,
-        detail: fixture.scorerCount > 0 ? `${fixture.scorerCount} scorer(s) assigned` : 'No scorer assigned',
+        detail:
+          fixture.scorerCount > 0
+            ? `${fixture.scorerCount} scorer(s) assigned`
+            : 'No scorer assigned',
       },
     ];
   }
@@ -180,7 +184,9 @@ export class TournamentMatchdayReadinessComponent {
     if (fixture.status === 'LIVE') return 'Open live scoring';
     if (fixture.status === 'COMPLETED') return 'View result';
     if (!fixture.scheduledAt) return 'Schedule fixture';
-    if (fixture.teamAXiCount < 11 || fixture.teamBXiCount < 11) return 'Complete Playing XI';
+    if (fixture.teamAXiCount < 11 || fixture.teamBXiCount < 11) {
+      return 'Complete Playing XI';
+    }
     if (!fixture.tossRecorded) return 'Record toss';
     if (fixture.scorerCount === 0) return 'Assign match scorer';
     return 'Open match overview';
