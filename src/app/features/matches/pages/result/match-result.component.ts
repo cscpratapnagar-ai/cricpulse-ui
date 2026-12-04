@@ -152,14 +152,12 @@ export class MatchResultComponent {
     this.correctionOpen = true;
   }
 
-  // prettier-ignore
   closeCorrection(): void {
     if (this.correctionSaving) return;
     this.correctionOpen = false;
     this.correctionError = '';
   }
 
-  // prettier-ignore
   onCorrectionTypeChange(value: string): void {
     if (!this.isCorrectableResultType(value)) return;
     this.correctedResultType = value;
