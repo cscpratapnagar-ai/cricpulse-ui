@@ -666,13 +666,16 @@ describe('ObsSceneControllerComponent', () => {
     component.liveMatchName = 'Final · Tigers vs Lions';
     component.liveMatchStatus = 'LIVE';
     component.automationFeedStatus = 'LIVE';
-    component.onAutomationScore({
-      inningsId: 'innings-1',
-      runs: 48,
-      wickets: 2,
-      legalBalls: 31,
-      eventVersion: 12,
-    }, { name: 'Final · Tigers vs Lions', status: 'LIVE' });
+    component.onAutomationScore(
+      {
+        inningsId: 'innings-1',
+        runs: 48,
+        wickets: 2,
+        legalBalls: 31,
+        eventVersion: 12,
+      },
+      { name: 'Final · Tigers vs Lions', status: 'LIVE' },
+    );
 
     fixture.detectChanges();
 
