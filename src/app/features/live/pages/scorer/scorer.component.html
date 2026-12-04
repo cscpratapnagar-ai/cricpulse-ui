@@ -69,6 +69,37 @@
         </small>
       </div>
     </section>
+    @if (pendingDeliveries.length || offlineQueueMessage) {
+      <section class="card offline-queue" aria-live="polite">
+        <div class="offline-queue-header">
+          <div>
+            <span class="queue-eyebrow">OFFLINE RECOVERY</span>
+            <h2>{{ pendingDeliveries.length }} saved {{ pendingDeliveries.length === 1 ? 'delivery' : 'deliveries' }}</h2>
+            <p>{{ offlineQueueMessage || 'Saved locally. Waiting for a secure connection.' }}</p>
+          </div>
+          <button
+            type="button"
+            class="queue-retry"
+            (click)="retryOfflineDeliveries()"
+            [disabled]="syncingOfflineDeliveries || !pendingDeliveries.length"
+          >
+            {{ syncingOfflineDeliveries ? 'SYNCING…' : 'RETRY SYNC' }}
+          </button>
+        </div>
+        @if (pendingDeliveries.length) {
+          <ol class="queue-list">
+            @for (delivery of pendingDeliveries; track delivery.commandId; let i = $index) {
+              <li>
+                <span class="queue-index">{{ i + 1 }}</span>
+                <span class="queue-label">{{ delivery.label }}</span>
+                <span class="queue-state">{{ i === 0 && syncingOfflineDeliveries ? 'SYNCING' : 'SAVED' }}</span>
+              </li>
+            }
+          </ol>
+        }
+        <small>Deliveries stay on this device until the server confirms them. A rejected delivery is retained for review.</small>
+      </section>
+    }
     <section class="workspace">
       <div class="main-column">
         <article class="card delivery-card">
