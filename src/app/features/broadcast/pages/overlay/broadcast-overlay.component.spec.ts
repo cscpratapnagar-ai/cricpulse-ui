@@ -603,9 +603,14 @@ describe('BroadcastOverlayComponent browser runtime', () => {
 
     const first = state.detectEvent(firstScore, previous);
     const replay = state.detectEvent(replayScore, firstScore);
+    state.autoEventActive = true;
+    state.enqueueAutoEvents([first]);
+    state.enqueueAutoEvents([replay]);
 
     expect(first.eventKey).toBe('innings-1:delivery-stable:FOUR');
     expect(replay.eventKey).toBe(first.eventKey);
+    expect(state.pendingAutoEvents.length).toBe(1);
+    expect(state.seenAutoEventKeys.has(first.eventKey)).toBeTrue();
   });
 
   it('replays every boundary in delivery order after a multi-ball score reconciliation', fakeAsync(() => {
