@@ -556,28 +556,31 @@ describe('BroadcastOverlayComponent browser runtime', () => {
     },
   );
 
-  it('uses a stable innings and delivery identity when recovering an event from a rolling window', () => {
-    const component = createOverlay();
-    const state = component as any;
-    const delivery = {
-      deliveryId: 'delivery-recovered',
-      overNumber: 1,
-      ballNumber: 4,
-      strikerId: 'batter-1',
-      nonStrikerId: 'batter-2',
-      bowlerId: 'bowler-1',
-      batRuns: 4,
-      extraRuns: 0,
-      legalDelivery: true,
-      totalRuns: 4,
-    };
+  it(
+    'uses a stable innings and delivery identity when recovering an event from a rolling window',
+    () => {
+      const component = createOverlay();
+      const state = component as any;
+      const delivery = {
+        deliveryId: 'delivery-recovered',
+        overNumber: 1,
+        ballNumber: 4,
+        strikerId: 'batter-1',
+        nonStrikerId: 'batter-2',
+        bowlerId: 'bowler-1',
+        batRuns: 4,
+        extraRuns: 0,
+        legalDelivery: true,
+        totalRuns: 4,
+      };
 
-    const first = state.eventsForDelivery(delivery, { ...score, eventVersion: 8 })[0];
-    const replay = state.eventsForDelivery(delivery, { ...score, eventVersion: 9 })[0];
+      const first = state.eventsForDelivery(delivery, { ...score, eventVersion: 8 })[0];
+      const replay = state.eventsForDelivery(delivery, { ...score, eventVersion: 9 })[0];
 
-    expect(first.eventKey).toBe('innings-1:delivery-recovered:FOUR');
-    expect(replay.eventKey).toBe(first.eventKey);
-  });
+      expect(first.eventKey).toBe('innings-1:delivery-recovered:FOUR');
+      expect(replay.eventKey).toBe(first.eventKey);
+    },
+  );
 
   it('replays every boundary in delivery order after a multi-ball score reconciliation', fakeAsync(() => {
     const component = createOverlay();
