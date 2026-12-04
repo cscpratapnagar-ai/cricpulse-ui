@@ -181,7 +181,6 @@ export class MatchResultComponent {
     this.sendCorrection(payload);
   }
 
-  // prettier-ignore
   private buildCorrectionPayload(result: MatchResult): CorrectionPayload | null {
     const reason = this.correctionReason.trim();
     const resultText = this.correctedResultText.trim();
@@ -217,7 +216,6 @@ export class MatchResultComponent {
     };
   }
 
-  // prettier-ignore
   private sendCorrection(payload: CorrectionPayload): void {
     this.correctionSaving = true;
     this.correctionError = '';
@@ -240,7 +238,8 @@ export class MatchResultComponent {
   private handleCorrectionError(error: HttpErrorResponse): void {
     this.correctionSaving = false;
     if (error.status === 409) {
-      this.correctionError = 'Result changed elsewhere. Latest data reloaded; review before retrying.';
+      this.correctionError =
+        'Result changed elsewhere. Latest data reloaded; review before retrying.';
       this.loadResult();
       return;
     }
