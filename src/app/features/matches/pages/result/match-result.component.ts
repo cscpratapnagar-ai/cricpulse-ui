@@ -172,7 +172,6 @@ export class MatchResultComponent {
     }
   }
 
-  // prettier-ignore
   submitCorrection(): void {
     if (!this.matchId || !this.result || this.correctionSaving) return;
 
@@ -198,11 +197,12 @@ export class MatchResultComponent {
       }
     }
 
+    const isWin = this.correctedResultType === 'WIN';
     const payload: CorrectionPayload = {
       expectedVersion: this.resultVersion,
       resultType: this.correctedResultType,
-      winningTeamId: this.correctedResultType === 'WIN' ? this.correctedWinnerTeamId : null,
-      resultMargin: this.correctedResultType === 'WIN' ? this.correctedMargin : 0,
+      winningTeamId: isWin ? this.correctedWinnerTeamId : null,
+      resultMargin: isWin ? this.correctedMargin : 0,
       resultText,
       reason,
     };
@@ -227,10 +227,9 @@ export class MatchResultComponent {
             this.loadResult();
             return;
           }
+          const message = error.error?.detail ?? error.error?.message;
           this.correctionError =
-            error.error?.detail ??
-            error.error?.message ??
-            'The result could not be corrected. Check your access and try again.';
+            message || 'The result could not be corrected. Check your access and try again.';
         },
       });
   }
