@@ -198,7 +198,11 @@
             <div class="form-grid">
               <label>
                 Winning team
-                <select [value]="correctedWinnerTeamId" (change)="correctedWinnerTeamId = $any($event.target).value" [disabled]="correctionSaving">
+                <select
+                  [value]="correctedWinnerTeamId"
+                  (change)="correctedWinnerTeamId = $any($event.target).value"
+                  [disabled]="correctionSaving"
+                >
                   <option [value]="result.firstInnings.teamId">{{ result.firstInnings.teamName }}</option>
                   <option [value]="result.secondInnings.teamId">{{ result.secondInnings.teamName }}</option>
                 </select>
@@ -244,7 +248,12 @@
             <p class="correction-error" role="alert">{{ correctionError }}</p>
           }
           <div class="correction-form-actions">
-            <button type="button" class="secondary-action" (click)="closeCorrection()" [disabled]="correctionSaving">
+            <button
+              type="button"
+              class="secondary-action"
+              (click)="closeCorrection()"
+              [disabled]="correctionSaving"
+            >
               Cancel
             </button>
             <button type="submit" class="correction-trigger" [disabled]="correctionSaving">
@@ -270,8 +279,14 @@
                 <time>{{ historyDate(entry.createdAt) }}</time>
               </div>
               <div class="history-change">
-                <div><span>Previous</span><p>{{ snapshotSummary(entry.previousResult) }}</p></div>
-                <div><span>Corrected</span><p>{{ snapshotSummary(entry.correctedResult) }}</p></div>
+                <div>
+                  <span>Previous</span>
+                  <p>{{ snapshotSummary(entry.previousResult) }}</p>
+                </div>
+                <div>
+                  <span>Corrected</span>
+                  <p>{{ snapshotSummary(entry.correctedResult) }}</p>
+                </div>
               </div>
               <p class="history-reason"><b>Reason:</b> {{ entry.reason }}</p>
               <small>Updated by {{ entry.actor }}</small>
@@ -283,7 +298,6 @@
       }
     </section>
     <nav class="actions">
-
       <a [routerLink]="['/matches', result.matchId, 'overview']"
         ><svg viewBox="0 0 24 24" fill="none">
           <path
