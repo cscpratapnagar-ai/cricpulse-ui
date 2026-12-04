@@ -80,9 +80,9 @@ describe('HomeDashboardService', () => {
   it('keeps successful dashboard sections available when another request fails', () => {
     service.load();
 
-    http.expectOne(`${API_BASE_URL}/matches`).flush([
-      { id: 'm1', name: 'Match', format: 'T20', status: 'LIVE' },
-    ]);
+    http
+      .expectOne(`${API_BASE_URL}/matches`)
+      .flush([{ id: 'm1', name: 'Match', format: 'T20', status: 'LIVE' }]);
     http.expectOne(`${API_BASE_URL}/tournaments/mine`).flush([], {
       status: 503,
       statusText: 'Unavailable',
@@ -104,12 +104,12 @@ describe('HomeDashboardService', () => {
   it('preserves previously loaded tournament and match data when background refresh fails', () => {
     service.load();
 
-    http.expectOne(`${API_BASE_URL}/matches`).flush([
-      { id: 'm1', name: 'Match', format: 'T20', status: 'LIVE' },
-    ]);
-    http.expectOne(`${API_BASE_URL}/tournaments/mine`).flush([
-      { id: 'tournament-1', name: 'Original Cup', format: 'T20', status: 'ACTIVE' },
-    ]);
+    http
+      .expectOne(`${API_BASE_URL}/matches`)
+      .flush([{ id: 'm1', name: 'Match', format: 'T20', status: 'LIVE' }]);
+    http
+      .expectOne(`${API_BASE_URL}/tournaments/mine`)
+      .flush([{ id: 'tournament-1', name: 'Original Cup', format: 'T20', status: 'ACTIVE' }]);
     http.expectOne(`${API_BASE_URL}/teams/mine`).flush([{ id: 't1', name: 'Alpha' }]);
     http.expectOne(`${API_BASE_URL}/teams/t1/players`).flush([{ playerId: 'p1' }]);
 
