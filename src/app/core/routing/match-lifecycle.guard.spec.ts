@@ -35,10 +35,7 @@ describe('match lifecycle Playing XI readiness', () => {
     expect(isPlayingXiReady(null)).toBeFalse();
     expect(isPlayingXiReady({})).toBeFalse();
     expect(
-      isPlayingXiReady([
-        ...players(11, 11),
-        { teamId: 'team-c', playerId: 'c-1' },
-      ]),
+      isPlayingXiReady([...players(11, 11), { teamId: 'team-c', playerId: 'c-1' }]),
     ).toBeFalse();
     expect(
       isPlayingXiReady([
