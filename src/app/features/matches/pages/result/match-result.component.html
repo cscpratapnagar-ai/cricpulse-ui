@@ -203,8 +203,12 @@
                   (change)="correctedWinnerTeamId = $any($event.target).value"
                   [disabled]="correctionSaving"
                 >
-                  <option [value]="result.firstInnings.teamId">{{ result.firstInnings.teamName }}</option>
-                  <option [value]="result.secondInnings.teamId">{{ result.secondInnings.teamName }}</option>
+                  <option [value]="result.firstInnings.teamId">
+                    {{ result.firstInnings.teamName }}
+                  </option>
+                  <option [value]="result.secondInnings.teamId">
+                    {{ result.secondInnings.teamName }}
+                  </option>
                 </select>
               </label>
               <label>
@@ -264,12 +268,17 @@
       }
       <div class="history-heading">
         <h3>Correction history</h3>
-        <span>{{ correctionHistory.length }} {{ correctionHistory.length === 1 ? 'entry' : 'entries' }}</span>
+        <span>
+          {{ correctionHistory.length }}
+          {{ correctionHistory.length === 1 ? 'entry' : 'entries' }}
+        </span>
       </div>
       @if (historyLoading) {
         <p class="history-empty">Loading correction history…</p>
       } @else if (historyError) {
-        <p class="history-empty">Correction history could not be loaded. Refresh the page to retry.</p>
+        <p class="history-empty">
+          Correction history could not be loaded. Refresh the page to retry.
+        </p>
       } @else if (correctionHistory.length) {
         <ol class="correction-history">
           @for (entry of correctionHistory; track entry.correctionId) {
@@ -294,7 +303,9 @@
           }
         </ol>
       } @else {
-        <p class="history-empty">No corrections have been recorded. The original result remains unchanged.</p>
+        <p class="history-empty">
+          No corrections have been recorded. The original result remains unchanged.
+        </p>
       }
     </section>
     <nav class="actions">
