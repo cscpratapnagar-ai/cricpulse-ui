@@ -553,7 +553,9 @@ describe('BroadcastOverlayComponent browser runtime', () => {
     expect(state.seenAutoEventKeys.has(event.eventKey)).toBeTrue();
   });
 
-  it('does not replay a historical event when the previous delivery is outside the recent-ball window', () => {
+  it(
+    'does not replay a historical event when the previous delivery is outside the recent-ball window',
+    () => {
     const component = createOverlay();
     const state = component as any;
     const previous = {
@@ -565,22 +567,25 @@ describe('BroadcastOverlayComponent browser runtime', () => {
       ...score,
       runs: 14,
       eventVersion: 8,
-      recentBalls: [{
-        deliveryId: 'historical-four',
-        overNumber: 1,
-        ballNumber: 4,
-        strikerId: 'batter-1',
-        nonStrikerId: 'batter-2',
-        bowlerId: 'bowler-1',
-        batRuns: 4,
-        extraRuns: 0,
-        legalDelivery: true,
-        totalRuns: 4,
-      }],
+      recentBalls: [
+        {
+          deliveryId: 'historical-four',
+          overNumber: 1,
+          ballNumber: 4,
+          strikerId: 'batter-1',
+          nonStrikerId: 'batter-2',
+          bowlerId: 'bowler-1',
+          batRuns: 4,
+          extraRuns: 0,
+          legalDelivery: true,
+          totalRuns: 4,
+        },
+      ],
     };
 
-    expect(state.detectEvents(current, previous)).toEqual([]);
-  });
+      expect(state.detectEvents(current, previous)).toEqual([]);
+    },
+  );
 
   it('replays every boundary in delivery order after a multi-ball score reconciliation', fakeAsync(() => {
     const component = createOverlay();
