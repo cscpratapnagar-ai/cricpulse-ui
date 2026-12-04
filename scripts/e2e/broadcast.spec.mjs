@@ -276,6 +276,21 @@ test('OBS auto overlay preserves event order through reconnect, replay and innin
       get: () => testConfig,
       set: (_value) => {},
     });
+    const NativeWebSocket = globalThis.WebSocket;
+    const trackedSockets = [];
+    Object.defineProperty(globalThis, '__testWebSockets', {
+      configurable: true,
+      value: trackedSockets,
+    });
+    Object.defineProperty(globalThis, 'WebSocket', {
+      configurable: true,
+      value: class extends NativeWebSocket {
+        constructor(url, protocols) {
+          super(url, protocols);
+          trackedSockets.push(this);
+        }
+      },
+    });
   });
   await stubPublicMatchApi(page);
   await page.unroute('**/api/public/innings/innings-e2e');
@@ -348,7 +363,14 @@ test('OBS auto overlay preserves event order through reconnect, replay and innin
 
   const firstConnectionCount = connectionCount;
   const firstSubscriptionCount = subscriptionCount;
-  activeSocket.close({ code: 4000, reason: 'simulate a dropped broadcast connection' });
+  await page.evaluate(() => {
+    const sockets = globalThis.__testWebSockets || [];
+    const socket = [...sockets]
+      .reverse()
+      .find((candidate) => candidate.url.includes('/ws') && candidate.readyState === WebSocket.OPEN);
+    if (!socket) throw new Error('No active public scoring WebSocket was found');
+    socket.close(4000, 'simulate a dropped broadcast connection');
+  });
   await expect
     .poll(
       () =>
