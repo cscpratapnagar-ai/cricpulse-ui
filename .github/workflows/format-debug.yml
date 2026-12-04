@@ -1,0 +1,32 @@
+name: Temporary formatter inspection
+
+on:
+  push:
+    branches:
+      - feat/tournament-matchday-readiness
+
+permissions:
+  contents: read
+
+jobs:
+  format-inspection:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.22.3'
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Format new readiness files
+        run: |
+          npx --yes prettier@3.5.3 --write \
+            src/app/features/tournaments/pages/matchday-readiness/tournament-matchday-readiness.component.ts \
+            src/app/features/tournaments/pages/matchday-readiness/tournament-matchday-readiness.component.html \
+            src/app/features/tournaments/pages/matchday-readiness/tournament-matchday-readiness.component.spec.ts
+          echo '--- COMPONENT TS ---'
+          cat src/app/features/tournaments/pages/matchday-readiness/tournament-matchday-readiness.component.ts
+          echo '--- COMPONENT HTML ---'
+          cat src/app/features/tournaments/pages/matchday-readiness/tournament-matchday-readiness.component.html
+          echo '--- COMPONENT SPEC ---'
+          cat src/app/features/tournaments/pages/matchday-readiness/tournament-matchday-readiness.component.spec.ts
