@@ -230,7 +230,6 @@ export class MatchResultComponent {
       });
   }
 
-  // prettier-ignore
   private onCorrectionSaved(): void {
     this.correctionSaving = false;
     this.correctionOpen = false;
@@ -238,7 +237,6 @@ export class MatchResultComponent {
     this.loadResult();
   }
 
-  // prettier-ignore
   private handleCorrectionError(error: HttpErrorResponse): void {
     this.correctionSaving = false;
     if (error.status === 409) {
