@@ -3,7 +3,7 @@ import { AsyncPipe } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { Component, OnDestroy, inject } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { catchError, interval, of, startWith, Subscription } from 'rxjs';
+import { catchError, interval, of, startWith, Subscription, tap } from 'rxjs';
 import { SelectFieldComponent, SelectOption } from '../../../../ui/select-field.component';
 import {
   createScoringCommandId,
@@ -293,6 +293,15 @@ export class ScorerComponent implements OnDestroy {
     if (this.inningsId)
       this.score$ = this.liveScore.watch(this.inningsId).pipe(
         startWith(null),
+        tap((score) => {
+          if (!score || score.inningsId !== this.inningsId) return;
+          this.currentLegalBalls = score.legalBalls ?? 0;
+          this.currentOver = score.currentOver ?? Math.floor(this.currentLegalBalls / 6);
+          this.currentBall = score.currentBall ?? (this.currentLegalBalls % 6) + 1;
+          this.overBalls = score.overBalls ?? [];
+          this.partnershipRuns = score.partnership?.runs ?? 0;
+          this.partnershipBalls = score.partnership?.balls ?? 0;
+        }),
         catchError(() => of(null)),
       );
   }
