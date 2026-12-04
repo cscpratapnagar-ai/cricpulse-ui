@@ -12,8 +12,7 @@ for (const workflow of workflows) {
 }
 
 const installCommand = 'run: npm ci --no-audit --no-fund';
-const installCount = (workflow) =>
-  (workflow.match(new RegExp(installCommand, 'g')) ?? []).length;
+const installCount = (workflow) => (workflow.match(new RegExp(installCommand, 'g')) ?? []).length;
 
 assert.equal(installCount(fast), 2);
 assert.equal(installCount(full), 2);
@@ -27,10 +26,7 @@ assert.doesNotMatch(full, /playwright test/);
 assert.match(e2e, /full-e2e/);
 assert.match(e2e, /playwright install --with-deps chromium/);
 
-const e2eCommand = [
-  'playwright test --config',
-  'scripts/e2e/playwright.config.mjs',
-].join(' ');
+const e2eCommand = ['playwright test --config', 'scripts/e2e/playwright.config.mjs'].join(' ');
 assert.ok(e2e.includes(e2eCommand));
 
 const forbidden = [
