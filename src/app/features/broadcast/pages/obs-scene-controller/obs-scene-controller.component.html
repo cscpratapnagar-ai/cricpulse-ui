@@ -16,9 +16,22 @@
         <p>Live scoring context and production activity for match {{ matchId }}.</p>
       </div>
       <div class="operator-health">
-        <span class="feed-indicator" [class.live]="automationFeedStatus === 'LIVE'"
-          [class.error]="automationFeedStatus === 'ERROR'"></span>
-        <span>{{ automationFeedStatus === 'LIVE' ? 'Score feed live' : automationFeedStatus === 'CONNECTING' ? 'Connecting score feed' : automationFeedStatus === 'ERROR' ? 'Score feed unavailable' : 'Score feed stopped' }}</span>
+        <span
+          class="feed-indicator"
+          [class.live]="automationFeedStatus === 'LIVE'"
+          [class.error]="automationFeedStatus === 'ERROR'"
+        ></span>
+        <span>
+          {{
+            automationFeedStatus === 'LIVE'
+              ? 'Score feed live'
+              : automationFeedStatus === 'CONNECTING'
+                ? 'Connecting score feed'
+                : automationFeedStatus === 'ERROR'
+                  ? 'Score feed unavailable'
+                  : 'Score feed stopped'
+          }}
+        </span>
         <span class="match-status">{{ liveMatchStatus.replaceAll('_', ' ') }}</span>
       </div>
     </div>
@@ -26,13 +39,27 @@
     <div class="operator-metrics">
       <article class="operator-score">
         <span>LIVE SCORE</span>
-        <strong>{{ liveScoreSnapshot ? liveScoreSnapshot.runs + '/' + liveScoreSnapshot.wickets : '—' }}</strong>
-        <small>{{ liveScoreSnapshot ? 'Innings ' + (liveScoreSnapshot.inningsId || '—') : 'Waiting for first score snapshot' }}</small>
+        <strong>
+          {{ liveScoreSnapshot ? liveScoreSnapshot.runs + '/' + liveScoreSnapshot.wickets : '—' }}
+        </strong>
+        <small>
+          {{
+            liveScoreSnapshot
+              ? 'Innings ' + (liveScoreSnapshot.inningsId || '—')
+              : 'Waiting for first score snapshot'
+          }}
+        </small>
       </article>
       <article>
         <span>OVERS</span>
         <strong>{{ liveOversDisplay }}</strong>
-        <small>{{ liveScoreSnapshot?.totalOvers ? 'of ' + liveScoreSnapshot.totalOvers + ' overs' : 'Legal deliveries' }}</small>
+        <small>
+          {{
+            liveScoreSnapshot?.totalOvers
+              ? 'of ' + liveScoreSnapshot.totalOvers + ' overs'
+              : 'Legal deliveries'
+          }}
+        </small>
       </article>
       <article>
         <span>RUN RATE</span>
@@ -54,9 +81,12 @@
         </div>
         <div class="operator-quick-grid">
           @for (preset of presets; track preset.key) {
-            <button type="button" class="operator-quick-action"
+            <button
+              type="button"
+              class="operator-quick-action"
               [disabled]="!obs.connected || !preset.sceneName || switching"
-              (click)="switchPreset(preset.key)">
+              (click)="switchPreset(preset.key)"
+            >
               <span>{{ preset.label }}</span>
               <small>{{ preset.sceneName || 'Assign a scene first' }}</small>
             </button>
@@ -72,7 +102,10 @@
         @if (operatorTimeline.length) {
           <ol>
             @for (item of operatorTimeline; track item.id) {
-              <li [class.scoring]="item.kind === 'SCORING'" [class.scene-change]="item.kind === 'SCENE'">
+              <li
+                [class.scoring]="item.kind === 'SCORING'"
+                [class.scene-change]="item.kind === 'SCENE'"
+              >
                 <span class="timeline-dot"></span>
                 <div>
                   <b>{{ item.title }}</b>
