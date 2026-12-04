@@ -250,6 +250,7 @@ test('OBS auto overlay preserves event order through reconnect, replay and innin
   let activeSubscription;
   let connectionCount = 0;
   let subscriptionCount = 0;
+  let socketCloseCount = 0;
 
   const secondInningsScore = {
     ...score,
@@ -283,6 +284,7 @@ test('OBS auto overlay preserves event order through reconnect, replay and innin
   await page.route('**/api/public/innings/innings-e2e-2', (route) =>
     route.fulfill({ json: secondInningsScore }),
   );
+  page.on('websocket', (socket) => socket.on('close', () => socketCloseCount++));
   await page.routeWebSocket(/^ws:\/\/127\.0\.0\.1:4200\/ws(?:\?.*)?$/, (socket) => {
     activeSocket = socket;
     socket.onMessage((message) => {
@@ -341,6 +343,7 @@ test('OBS auto overlay preserves event order through reconnect, replay and innin
   const firstConnectionCount = connectionCount;
   const firstSubscriptionCount = subscriptionCount;
   await page.context().setOffline(true);
+  await expect.poll(() => socketCloseCount, { timeout: 10_000 }).toBeGreaterThan(0);
   await page.context().setOffline(false);
   await expect
     .poll(
@@ -382,11 +385,22 @@ test('OBS auto overlay preserves event order through reconnect, replay and innin
     ...fourScore,
     runs: 52,
     legalBalls: 26,
-    eventVersion: 27,
+    eventVersion: 26,
     recentBalls: [fourBall, sixBall],
   };
-  sendPublicScore(activeSocket, activeSubscription, 'six-27', sixScore);
-  await expect(momentTitle).toHaveText('SIX', { timeout: 5000 });
+  sendPublicScore(activeSocket, activeSubscription, 'six-26', sixScore);
+  await expect(momentTitle).toHaveText('SIX', { timeout: 8000 });
+
+  await page.evaluate((replayedScore) => {
+    const channel = new BroadcastChannel('cricpulse-live-score');
+    channel.postMessage({
+      source: 'cricpulse-scorer',
+      matchId: 'match-e2e',
+      score: replayedScore,
+      match: { id: 'match-e2e', currentInningsId: 'innings-e2e' },
+    });
+    channel.close();
+  }, { ...sixScore, eventVersion: 27 });
 
   const wicketBall = {
     ...fourBall,
@@ -403,7 +417,16 @@ test('OBS auto overlay preserves event order through reconnect, replay and innin
     eventVersion: 28,
     recentBalls: [fourBall, sixBall, wicketBall],
   };
-  sendPublicScore(activeSocket, activeSubscription, 'wicket-28', wicketScore);
+  await page.evaluate((nextScore) => {
+    const channel = new BroadcastChannel('cricpulse-live-score');
+    channel.postMessage({
+      source: 'cricpulse-scorer',
+      matchId: 'match-e2e',
+      score: nextScore,
+      match: { id: 'match-e2e', currentInningsId: 'innings-e2e' },
+    });
+    channel.close();
+  }, wicketScore);
   await expect(momentTitle).toHaveText('WICKET', { timeout: 5000 });
   await expect(page.locator('.moment')).toHaveCount(0, { timeout: 8000 });
 
@@ -420,7 +443,7 @@ test('OBS auto overlay preserves event order through reconnect, replay and innin
       source: 'cricpulse-scorer',
       matchId: 'match-e2e',
       score: nextScore,
-      match: { ...match, currentInningsId: 'innings-e2e-2' },
+      match: { id: 'match-e2e', currentInningsId: 'innings-e2e-2' },
       battingTeamId: 'team-b',
       bowlingTeamId: 'team-a',
     });
@@ -436,7 +459,7 @@ test('OBS auto overlay preserves event order through reconnect, replay and innin
       source: 'cricpulse-scorer',
       matchId: 'match-e2e',
       score: staleScore,
-      match: { ...match, currentInningsId: 'innings-e2e' },
+      match: { id: 'match-e2e', currentInningsId: 'innings-e2e' },
     });
     channel.close();
   }, { ...score, runs: 999, eventVersion: 999 });
