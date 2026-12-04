@@ -914,6 +914,29 @@ describe('BroadcastOverlayComponent browser runtime', () => {
     expect(component.eventKind).toBe('WICKET');
   });
 
+  it('cancels an in-flight broadcast-state request when the overlay is destroyed', () => {
+    const pendingRequest = new Subject<{
+      match: { id: string; name: string; status: string; currentInningsId: string };
+      innings: { score: LiveScore }[];
+    }>();
+    let requestFinalized = false;
+    http.get.and.returnValue(pendingRequest.pipe(finalize(() => (requestFinalized = true))) as never);
+
+    const component = createOverlay();
+    expect((component as any).refreshInFlight).toBeTrue();
+    expect(requestFinalized).toBeFalse();
+
+    fixture.destroy();
+
+    expect(requestFinalized).toBeTrue();
+    pendingRequest.next({
+      match: { id: 'match-1', name: 'Late response', status: 'LIVE', currentInningsId: 'innings-1' },
+      innings: [{ score }],
+    });
+    expect(component.match).toBeNull();
+    expect(component.broadcastHealth).toBe('CONNECTING');
+  });
+
   it('removes the OBS transparency class when the overlay is destroyed', () => {
     createOverlay();
     expect(document.documentElement.classList.contains('cricpulse-overlay-mode')).toBeTrue();
