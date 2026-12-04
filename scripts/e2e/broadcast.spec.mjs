@@ -320,9 +320,7 @@ test('OBS auto overlay preserves event order through reconnect, replay and innin
   const momentTitle = page.locator('.moment .moment-copy strong');
   await expect(page.locator('.air-frame')).toBeVisible();
   await expect(page.locator('.innings-ribbon .active strong')).toHaveText('42/1');
-  await expect
-    .poll(() => subscriptionCount, { timeout: 10_000 })
-    .toBeGreaterThan(0);
+  await expect.poll(() => subscriptionCount, { timeout: 10_000 }).toBeGreaterThan(0);
 
   const fourBall = {
     deliveryId: 'delivery-four-e2e',
@@ -349,9 +347,7 @@ test('OBS auto overlay preserves event order through reconnect, replay and innin
   const firstConnectionCount = connectionCount;
   const firstSubscriptionCount = subscriptionCount;
   await page.context().setOffline(true);
-  await expect
-    .poll(() => socketCloseCount, { timeout: 10_000 })
-    .toBeGreaterThan(0);
+  await expect.poll(() => socketCloseCount, { timeout: 10_000 }).toBeGreaterThan(0);
   await page.context().setOffline(false);
   await expect
     .poll(
@@ -380,9 +376,7 @@ test('OBS auto overlay preserves event order through reconnect, replay and innin
     });
     channel.close();
   }, { ...fourScore, eventVersion: 26 });
-  await expect(page.locator('.moment')).toHaveCount(0, {
-    timeout: 1000,
-  });
+  await expect(page.locator('.moment')).toHaveCount(0, { timeout: 1000 });
 
   const sixBall = {
     ...fourBall,
