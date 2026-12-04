@@ -21,45 +21,21 @@
           [class.live]="automationFeedStatus === 'LIVE'"
           [class.error]="automationFeedStatus === 'ERROR'"
         ></span>
-        <span>
-          {{
-            automationFeedStatus === 'LIVE'
-              ? 'Score feed live'
-              : automationFeedStatus === 'CONNECTING'
-                ? 'Connecting score feed'
-                : automationFeedStatus === 'ERROR'
-                  ? 'Score feed unavailable'
-                  : 'Score feed stopped'
-          }}
-        </span>
-        <span class="match-status">{{ liveMatchStatus.replaceAll('_', ' ') }}</span>
+        <span>{{ automationFeedStatusLabel }}</span>
+        <span class="match-status">{{ liveMatchStatusLabel }}</span>
       </div>
     </div>
 
     <div class="operator-metrics">
       <article class="operator-score">
         <span>LIVE SCORE</span>
-        <strong>
-          {{ liveScoreSnapshot ? liveScoreSnapshot.runs + '/' + liveScoreSnapshot.wickets : '—' }}
-        </strong>
-        <small>
-          {{
-            liveScoreSnapshot
-              ? 'Innings ' + (liveScoreSnapshot.inningsId || '—')
-              : 'Waiting for first score snapshot'
-          }}
-        </small>
+        <strong>{{ liveScoreDisplay }}</strong>
+        <small>{{ liveInningsLabel }}</small>
       </article>
       <article>
         <span>OVERS</span>
         <strong>{{ liveOversDisplay }}</strong>
-        <small>
-          {{
-            liveScoreSnapshot?.totalOvers
-              ? 'of ' + liveScoreSnapshot.totalOvers + ' overs'
-              : 'Legal deliveries'
-          }}
-        </small>
+        <small>{{ liveOversContextLabel }}</small>
       </article>
       <article>
         <span>RUN RATE</span>
@@ -69,11 +45,7 @@
       <article>
         <span>PROGRAM SCENE</span>
         <strong class="operator-scene-value">{{ currentScene || 'Not connected' }}</strong>
-        <small>
-          {{
-            connectionState === 'CONNECTED' ? 'OBS output state' : 'Connect OBS to read output'
-          }}
-        </small>
+        <small>{{ obsSceneContextLabel }}</small>
       </article>
     </div>
 
