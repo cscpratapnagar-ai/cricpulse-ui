@@ -1,0 +1,196 @@
+<section class="page matchday-page">
+  <a class="back-link" [routerLink]="['/tournaments', id]">← Tournament command center</a>
+  @if (loading) {
+    <section class="state-card" role="status">Loading match-day readiness…</section>
+  } @else if (error) {
+    <section class="state-card error-state" role="alert">
+      <h2>Readiness board unavailable</h2>
+      <p>{{ error }}</p>
+      <button type="button" class="primary-button" (click)="refresh()">Try again</button>
+    </section>
+  } @else if (tournament) {
+    <header class="page-hero">
+      <div>
+        <span class="eyebrow">CRICPULSE · MATCH-DAY CONTROL</span>
+        <h1>{{ tournament.name }}</h1>
+        <p>
+          {{ tournament.format }} · {{ tournament.overs }} overs · {{ fixtures.length }} fixtures
+        </p>
+      </div>
+      <button type="button" class="refresh-button" [disabled]="refreshing" (click)="refresh()">
+        {{ refreshing ? 'Refreshing…' : '↻ Refresh readiness' }}
+      </button>
+    </header>
+
+    <section class="summary-grid" aria-label="Tournament match-day summary">
+      <article class="summary-card ready-card">
+        <span>READY TO PLAY</span>
+        <strong>{{ readyCount }}</strong>
+        <small>Schedule, XI, toss and scorer complete</small>
+      </article>
+      <article class="summary-card attention-card">
+        <span>NEEDS ATTENTION</span>
+        <strong>{{ attentionCount }}</strong>
+        <small>Upcoming or live fixtures with incomplete setup</small>
+      </article>
+      <article class="summary-card live-card">
+        <span>LIVE NOW</span>
+        <strong>{{ liveCount }}</strong>
+        <small>Matches currently in progress</small>
+      </article>
+      <article class="summary-card">
+        <span>COMPLETED</span>
+        <strong>{{ completedCount }}</strong>
+        <small>Fixtures with completed status</small>
+      </article>
+    </section>
+
+    <section class="board-toolbar">
+      <div>
+        <span class="eyebrow">FIXTURE READINESS</span>
+        <h2>Match-day checklist</h2>
+        <p>Readiness is calculated from saved match data, not local assumptions.</p>
+      </div>
+      <div class="filter-list" aria-label="Filter fixtures">
+        <button type="button" [class.active]="filter === 'ALL'" (click)="setFilter('ALL')">
+          All
+        </button>
+        <button
+          type="button"
+          [class.active]="filter === 'ATTENTION'"
+          (click)="setFilter('ATTENTION')"
+        >
+          Needs attention
+        </button>
+        <button type="button" [class.active]="filter === 'READY'" (click)="setFilter('READY')">
+          Ready
+        </button>
+        <button type="button" [class.active]="filter === 'LIVE'" (click)="setFilter('LIVE')">
+          Live
+        </button>
+        <button
+          type="button"
+          [class.active]="filter === 'COMPLETED'"
+          (click)="setFilter('COMPLETED')"
+        >
+          Completed
+        </button>
+      </div>
+    </section>
+
+    @if (visibleMatches.length) {
+      <div class="fixture-grid">
+        @for (state of visibleMatches; track state.fixture.matchId) {
+          <article
+            class="fixture-card"
+            [class.fixture-ready]="isReady(state)"
+            [class.fixture-live]="state.fixture.status === 'LIVE'"
+          >
+            <header class="fixture-card-head">
+              <div>
+                <span class="fixture-kicker">
+                  #{{ state.fixture.fixtureNumber || '—' }} · {{ state.fixture.stage }}
+                </span>
+                <span
+                  class="status-pill"
+                  [class.status-ready]="isReady(state)"
+                  [class.status-live]="state.fixture.status === 'LIVE'"
+                >
+                  {{
+                    state.fixture.status === 'COMPLETED'
+                      ? 'COMPLETED'
+                      : state.fixture.status === 'LIVE'
+                        ? 'LIVE'
+                        : isReady(state)
+                          ? 'READY'
+                          : 'ACTION REQUIRED'
+                  }}
+                </span>
+              </div>
+              <span class="fixture-time">{{ scheduledLabel(state.fixture.scheduledAt) }}</span>
+            </header>
+
+            <div class="match-title">
+              <h3>{{ state.fixture.teamAName }}</h3>
+              <span>VS</span>
+              <h3>{{ state.fixture.teamBName }}</h3>
+            </div>
+            <p class="match-name">{{ state.fixture.matchName }}</p>
+
+            <div class="readiness-checks">
+              @for (item of checklist(state); track item.label) {
+                <div
+                  class="check-row"
+                  [class.check-complete]="item.complete"
+                  [class.check-unknown]="!item.available"
+                >
+                  <span class="check-icon" aria-hidden="true">{{ item.complete ? '✓' : '!' }}</span>
+                  <span class="check-copy">
+                    <strong>{{ item.label }}</strong>
+                    <small>{{ item.detail }}</small>
+                  </span>
+                  <span class="check-state">{{
+                    item.complete ? 'Done' : item.available ? 'Pending' : 'Verify'
+                  }}</span>
+                </div>
+              }
+            </div>
+
+            <div class="broadcast-strip">
+              <span
+                class="broadcast-indicator"
+                [class.broadcast-enabled]="state.broadcast?.allowed"
+              ></span>
+              <div>
+                <strong>Broadcast readiness</strong>
+                <small>
+                  @if (state.broadcast === null) {
+                    Access could not be verified
+                  } @else if (state.broadcast.allowed) {
+                    Access active ·
+                    {{
+                      hasBroadcastOperator(state) ? 'Operator assigned' : 'No named operator found'
+                    }}
+                  } @else if (!state.broadcast.packageActive) {
+                    Broadcast add-on is not active
+                  } @else if (!state.broadcast.permissionGranted) {
+                    Broadcast operator permission is missing
+                  } @else {
+                    Broadcast access is not available
+                  }
+                </small>
+              </div>
+              <a [routerLink]="broadcastRoute(state)">{{ broadcastLabel(state) }} →</a>
+            </div>
+
+            <footer class="fixture-actions">
+              <a class="primary-button" [routerLink]="primaryRoute(state)">
+                {{ primaryLabel(state) }} →
+              </a>
+              <a class="secondary-button" [routerLink]="['/matches', state.fixture.matchId]">
+                Match overview
+              </a>
+            </footer>
+          </article>
+        }
+      </div>
+    } @else {
+      <section class="state-card empty-state">
+        <h3>No fixtures in this view</h3>
+        <p>Change the filter or generate fixtures from the tournament command center.</p>
+        <a class="secondary-button" [routerLink]="['/tournaments', id]">Open tournament</a>
+      </section>
+    }
+
+    <p class="board-note">
+      Readiness requires a scheduled kickoff, 11 selected players per team, a recorded toss and an
+      assigned scorer. Checks the signed-in account cannot access are marked Verify, not Pending.
+      Broadcast access is reported separately and does not block match scoring.
+    </p>
+  } @else {
+    <section class="state-card">
+      <h2>Tournament not found</h2>
+      <a routerLink="/tournaments">Back to tournaments</a>
+    </section>
+  }
+</section>

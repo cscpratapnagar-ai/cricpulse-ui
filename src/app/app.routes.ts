@@ -47,6 +47,7 @@ import { CreateTournamentComponent } from './features/tournaments/pages/create-t
 import { TournamentQualificationComponent } from './features/tournaments/pages/qualification/tournament-qualification.component';
 import { TournamentScheduleComponent } from './features/tournaments/pages/schedule/tournament-schedule.component';
 import { TournamentDetailComponent } from './features/tournaments/pages/tournament-detail/tournament-detail.component';
+import { TournamentMatchdayReadinessComponent } from './features/tournaments/pages/matchday-readiness/tournament-matchday-readiness.component';
 import { TeamRegistrationComponent } from './features/tournaments/pages/team-registration/team-registration.component';
 import { TournamentsComponent } from './features/tournaments/pages/tournament-list/tournaments.component';
 import { authGuard } from './core/auth/auth';
@@ -100,6 +101,7 @@ const dashboardChildren: Routes = [
   { path: 'tournaments/new', component: CreateTournamentComponent },
   { path: 'tournaments/:id/qualification', component: TournamentQualificationComponent },
   { path: 'tournaments/:id/schedule', component: TournamentScheduleComponent },
+  { path: 'tournaments/:id/matchday', component: TournamentMatchdayReadinessComponent },
   { path: 'tournaments/:id/analytics', component: TournamentAnalyticsComponent },
   {
     path: 'tournaments/:id/registrations',
