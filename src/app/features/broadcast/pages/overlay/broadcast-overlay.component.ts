@@ -163,7 +163,8 @@ export class BroadcastOverlayComponent implements OnDestroy {
   private localScoreStreamInningsId: string | null = null;
   private localScoreStreamInningsNumber = 0;
   private localRelayPreviousScore: LiveScore | null = null;
-  private localAuthoritativeSubscription?: Subscription;
+  private lastArbitratedScore: LiveScore | null = null;
+  private lastArbitratedSource: 'SERVER' | 'LOCAL' | null = null;
   private readonly handleNetworkOffline = () => this.onNetworkOffline();
   private readonly handleNetworkOnline = () => this.onNetworkOnline();
   private previousScore: LiveScore | null = null;
@@ -257,8 +258,6 @@ export class BroadcastOverlayComponent implements OnDestroy {
     if (this.localRelayReconnectTimer) clearTimeout(this.localRelayReconnectTimer);
     this.localRelaySocket?.close();
     this.localRelaySocket = undefined;
-    this.localAuthoritativeSubscription?.unsubscribe();
-    this.localAuthoritativeSubscription = undefined;
     this.refreshSubscription?.unsubscribe();
     this.refreshSubscription = undefined;
     this.localScore$.complete();
@@ -300,7 +299,10 @@ export class BroadcastOverlayComponent implements OnDestroy {
     // The local relay can replay buffered BroadcastChannel/WebSocket messages
     // after OBS reconnects. Apply the same monotonic snapshot contract as the
     // authoritative feed before changing health, match metadata, or the score.
-    if (!isNewInnings && (!this.isFreshScore(score) || !this.isFreshLocalRelayScore(score))) {
+    if (
+      !isNewInnings &&
+      (!this.isFreshLocalRelayScore(score) || !this.canAcceptFeedSnapshot(score, 'LOCAL'))
+    ) {
       return;
     }
 
@@ -313,16 +315,8 @@ export class BroadcastOverlayComponent implements OnDestroy {
       this.localScoreStreamInningsNumber = Number.isFinite(incomingInningsNumber)
         ? incomingInningsNumber
         : this.localScoreStreamInningsNumber;
-      this.score$ = this.localScore$.pipe(
-        filter((local): local is LiveScore => !!local && local.inningsId === inningsId),
-        filter((local) => this.isFreshScore(local)),
-        tap((local) => this.onScore(local)),
-      );
-
-      // A single authoritative watcher is active for the current local innings.
-      this.localAuthoritativeSubscription?.unsubscribe();
-      this.localAuthoritativeSubscription = undefined;
-      this.watchLocalAuthoritativeFeed(inningsId);
+      this.resetFeedArbitration();
+      this.score$ = this.createArbitratedScoreStream(inningsId);
     }
 
     if (message.match) this.match = message.match as Match;
@@ -339,31 +333,8 @@ export class BroadcastOverlayComponent implements OnDestroy {
     this.localScore$.next(score);
   }
 
-  private watchLocalAuthoritativeFeed(inningsId: string): void {
-    if (this.destroyed || !navigator.onLine || !inningsId) return;
-    if (this.localAuthoritativeSubscription && !this.localAuthoritativeSubscription.closed) return;
-
-    this.localAuthoritativeSubscription = this.liveScore.watch(inningsId).subscribe({
-      next: (serverScore) => {
-        if (
-          !this.destroyed &&
-          navigator.onLine &&
-          this.localScoreStreamInningsId === inningsId &&
-          serverScore?.inningsId === inningsId
-        ) {
-          this.localScore$.next(serverScore);
-        }
-      },
-      error: () => {
-        if (!this.destroyed) this.broadcastError = null;
-      },
-    });
-  }
-
   private onNetworkOffline(): void {
     if (this.destroyed) return;
-    this.localAuthoritativeSubscription?.unsubscribe();
-    this.localAuthoritativeSubscription = undefined;
     this.refreshSubscription?.unsubscribe();
     this.refreshSubscription = undefined;
     if (this.refreshRetryTimer) clearTimeout(this.refreshRetryTimer);
@@ -376,9 +347,6 @@ export class BroadcastOverlayComponent implements OnDestroy {
     if (this.destroyed) return;
     this.broadcastError = null;
     this.broadcastHealth = this.localScore$.value ? 'LOCAL' : 'CONNECTING';
-    if (this.localScoreStreamInningsId) {
-      this.watchLocalAuthoritativeFeed(this.localScoreStreamInningsId);
-    }
     this.refreshRetryAttempt = 0;
     if (this.mode !== 'sponsor') this.refreshBroadcastState();
   }
@@ -618,25 +586,8 @@ export class BroadcastOverlayComponent implements OnDestroy {
             this.previousScore = null;
             this.previousInningsId = this.currentInningsId;
             this.currentInningsId = current;
-            this.score$ = merge(
-              this.liveScore.watch(current),
-              this.localScore$.pipe(
-                // Ignore the empty initial value so it cannot overwrite the
-                // first authoritative score emitted by the live score stream.
-                // A scorer may also publish another innings for this match.
-                filter((score): score is LiveScore => !!score && score.inningsId === current),
-              ),
-            ).pipe(
-              filter((score): score is LiveScore => !!score && this.isFreshScore(score)),
-              tap((score) => this.onScore(score)),
-              catchError(() => {
-                this.broadcastError = 'Unable to connect to the live score feed. Reconnecting…';
-                // Allow the next broadcast-state poll to create a fresh watch
-                // if the initial REST snapshot failed and the stream completed.
-                this.currentInningsId = null;
-                return of(null);
-              }),
-            );
+            this.resetFeedArbitration();
+            this.score$ = this.createArbitratedScoreStream(current);
           }
         },
         error: (error) => {
@@ -655,6 +606,81 @@ export class BroadcastOverlayComponent implements OnDestroy {
         },
       });
     this.refreshSubscription = requestSubscription;
+  }
+
+  private resetFeedArbitration(): void {
+    this.lastArbitratedScore = null;
+    this.lastArbitratedSource = null;
+  }
+
+  private canAcceptFeedSnapshot(score: LiveScore, source: 'SERVER' | 'LOCAL'): boolean {
+    const previous = this.lastArbitratedScore;
+    if (!previous || previous.inningsId !== score.inningsId) return true;
+
+    const previousVersion =
+      typeof previous.eventVersion === 'number' && Number.isFinite(previous.eventVersion)
+        ? previous.eventVersion
+        : undefined;
+    const nextVersion =
+      typeof score.eventVersion === 'number' && Number.isFinite(score.eventVersion)
+        ? score.eventVersion
+        : undefined;
+
+    if (previousVersion !== undefined && nextVersion !== undefined) {
+      if (nextVersion < previousVersion) return false;
+      if (nextVersion > previousVersion) return true;
+      return source === 'SERVER' && this.lastArbitratedSource === 'LOCAL';
+    }
+    if (previousVersion !== undefined && nextVersion === undefined) return false;
+    if (nextVersion !== undefined) return true;
+
+    const previousSequence =
+      typeof previous.sequenceNo === 'number' && Number.isFinite(previous.sequenceNo)
+        ? previous.sequenceNo
+        : undefined;
+    const nextSequence =
+      typeof score.sequenceNo === 'number' && Number.isFinite(score.sequenceNo)
+        ? score.sequenceNo
+        : undefined;
+    if (previousSequence !== undefined && nextSequence !== undefined) {
+      if (nextSequence < previousSequence) return false;
+      if (nextSequence > previousSequence) return true;
+      return source === 'SERVER' && this.lastArbitratedSource === 'LOCAL';
+    }
+    if (previousSequence !== undefined && nextSequence === undefined) return false;
+    if (nextSequence !== undefined) return true;
+
+    if (source === 'SERVER' && this.lastArbitratedSource === 'LOCAL') return true;
+    if (source === 'LOCAL' && this.lastArbitratedSource === 'SERVER') return false;
+    return JSON.stringify(previous) !== JSON.stringify(score);
+  }
+
+  private acceptFeedSnapshot(score: LiveScore, source: 'SERVER' | 'LOCAL'): boolean {
+    if (!this.canAcceptFeedSnapshot(score, source)) return false;
+    this.lastArbitratedScore = score;
+    this.lastArbitratedSource = source;
+    return true;
+  }
+
+  private createArbitratedScoreStream(inningsId: string) {
+    return merge(
+      this.liveScore.watch(inningsId).pipe(
+        map((score) => ({ score, source: 'SERVER' as const })),
+      ),
+      this.localScore$.pipe(
+        filter((score): score is LiveScore => !!score && score.inningsId === inningsId),
+        map((score) => ({ score, source: 'LOCAL' as const })),
+      ),
+    ).pipe(
+      filter(({ score, source }) => this.acceptFeedSnapshot(score, source)),
+      tap(({ score }) => this.onScore(score)),
+      map(({ score }) => score),
+      catchError(() => {
+        this.broadcastError = 'Unable to connect to the live score feed. Reconnecting…';
+        this.currentInningsId = null;
+        return of(null);
+      }),
+    );
   }
 
   get broadcastHealthLabel(): string {
@@ -711,12 +737,13 @@ export class BroadcastOverlayComponent implements OnDestroy {
     if (
       previous?.inningsId === score.inningsId &&
       typeof previous.eventVersion === 'number' &&
-      typeof score.eventVersion === 'number' &&
-      score.eventVersion <= previous.eventVersion
+      typeof score.eventVersion === 'number'
     ) {
-      // Polling, local relay and WebSocket updates can race. Never let an older
-      // authoritative version replace the baseline used for overlay events.
-      return;
+      if (score.eventVersion < previous.eventVersion) return;
+      if (score.eventVersion === previous.eventVersion) {
+        this.previousScore = score;
+        return;
+      }
     }
     if (this.mode !== 'auto') {
       this.previousScore = score;
