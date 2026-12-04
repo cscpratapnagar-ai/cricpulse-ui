@@ -762,8 +762,7 @@ export class BroadcastOverlayComponent implements OnDestroy {
 
   private enqueueAutoEvents(events: AutoEvent[]): void {
     for (const event of events) {
-      const key =
-        event.eventKey || this.currentInningsId + ':' + event.kind + ':' + event.version;
+      const key = event.eventKey || this.currentInningsId + ':' + event.kind + ':' + event.version;
       if (this.seenAutoEventKeys.has(key)) continue;
       this.seenAutoEventKeys.add(key);
       this.pendingAutoEvents.push({ ...event, eventKey: key });
