@@ -87,7 +87,8 @@ export class TournamentMatchdayReadinessComponent {
 
   get readyCount(): number {
     return this.fixtures.filter(
-      (fixture) => fixture.status !== 'LIVE' && fixture.status !== 'COMPLETED' && this.isReady(fixture),
+      (fixture) =>
+        fixture.status !== 'LIVE' && fixture.status !== 'COMPLETED' && this.isReady(fixture),
     ).length;
   }
 
@@ -102,9 +103,7 @@ export class TournamentMatchdayReadinessComponent {
   get attentionCount(): number {
     return this.fixtures.filter(
       (fixture) =>
-        fixture.status !== 'LIVE' &&
-        fixture.status !== 'COMPLETED' &&
-        !this.isReady(fixture),
+        fixture.status !== 'LIVE' && fixture.status !== 'COMPLETED' && !this.isReady(fixture),
     ).length;
   }
 
@@ -113,16 +112,12 @@ export class TournamentMatchdayReadinessComponent {
       case 'ATTENTION':
         return this.fixtures.filter(
           (fixture) =>
-            fixture.status !== 'LIVE' &&
-            fixture.status !== 'COMPLETED' &&
-            !this.isReady(fixture),
+            fixture.status !== 'LIVE' && fixture.status !== 'COMPLETED' && !this.isReady(fixture),
         );
       case 'READY':
         return this.fixtures.filter(
           (fixture) =>
-            fixture.status !== 'LIVE' &&
-            fixture.status !== 'COMPLETED' &&
-            this.isReady(fixture),
+            fixture.status !== 'LIVE' && fixture.status !== 'COMPLETED' && this.isReady(fixture),
         );
       case 'LIVE':
         return this.fixtures.filter((fixture) => fixture.status === 'LIVE');
