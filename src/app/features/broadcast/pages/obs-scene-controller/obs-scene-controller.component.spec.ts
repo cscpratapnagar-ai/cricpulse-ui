@@ -36,7 +36,9 @@ describe('ObsSceneControllerComponent', () => {
     >('DISCONNECTED');
     reconnectAttempt$ = new BehaviorSubject<number>(0);
     liveScoreSubscription = new Subject<unknown>();
-    liveScoreWatch = jasmine.createSpy('watch').and.returnValue(liveScoreSubscription.asObservable());
+    liveScoreWatch = jasmine
+      .createSpy('watch')
+      .and.returnValue(liveScoreSubscription.asObservable());
     httpGet = jasmine.createSpy('get').and.returnValue(new Subject<unknown>());
     Object.defineProperty(obs, 'connected', { get: () => true });
     Object.defineProperty(obs, 'sceneChanged$', { value: sceneChanged$ });
