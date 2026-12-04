@@ -5,7 +5,7 @@ describe('TournamentMatchdayReadinessComponent', () => {
     const component = Object.create(
       TournamentMatchdayReadinessComponent.prototype,
     ) as TournamentMatchdayReadinessComponent;
-    component.id = 't-1';
+    (component as any).id = 't-1';
     component.fixtures = [];
     component.matchStates = [];
     component.filter = 'ALL';
