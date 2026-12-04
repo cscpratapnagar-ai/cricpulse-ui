@@ -890,7 +890,6 @@ describe('BroadcastOverlayComponent browser runtime', () => {
     expect(secondFinalized).toBe(1);
   });
 
-
   it('falls back to safe overlay defaults for unsupported URL query values', () => {
     mode = 'unexpected-mode';
     queryValues = { theme: 'javascript:alert(1)', event: 'UNRECOGNIZED_EVENT' };
