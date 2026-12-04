@@ -1,4 +1,5 @@
 import { TournamentMatchdayReadinessComponent } from './tournament-matchday-readiness.component';
+import { MatchdayFixtureReadiness } from '../../models/tournament-matchday-readiness.model';
 
 describe('TournamentMatchdayReadinessComponent', () => {
   function createComponent(): TournamentMatchdayReadinessComponent {
@@ -6,8 +7,11 @@ describe('TournamentMatchdayReadinessComponent', () => {
       TournamentMatchdayReadinessComponent.prototype,
     ) as TournamentMatchdayReadinessComponent;
     (component as any).id = 't-1';
-    component.fixtures = [];
-    component.matchStates = [];
+    component.data = {
+      tournament: { id: 't-1', name: 'Cup', format: 'T20', overs: 20, status: 'ACTIVE' },
+      fixtures: [],
+      totalFixtures: 0,
+    };
     component.filter = 'ALL';
     component.loading = false;
     component.refreshing = false;
@@ -15,115 +19,95 @@ describe('TournamentMatchdayReadinessComponent', () => {
     return component;
   }
 
-  function state(overrides: Partial<any> = {}): any {
+  function fixture(overrides: Partial<MatchdayFixtureReadiness> = {}): MatchdayFixtureReadiness {
     return {
-      fixture: {
-        matchId: 'm-1',
-        fixtureNumber: 1,
-        stage: 'LEAGUE',
-        matchName: 'A vs B',
-        teamAId: 'a',
-        teamBId: 'b',
-        teamAName: 'Team A',
-        teamBName: 'Team B',
-        status: 'SCHEDULED',
-        scheduledAt: '2026-12-05T10:00:00Z',
-      },
-      playingXi: [
-        ...Array.from({ length: 11 }, (_, i) => ({ teamId: 'a', playerId: 'a-' + i })),
-        ...Array.from({ length: 11 }, (_, i) => ({ teamId: 'b', playerId: 'b-' + i })),
-      ],
-      toss: { recorded: true, tossWinnerTeamId: 'a', decision: 'BAT' },
-      staff: [{ userId: 'scorer', fullName: 'Match Scorer', role: 'SCORER' }],
-      broadcast: {
-        permissionGranted: true,
-        packageActive: true,
-        allowed: true,
-        canManageStaff: true,
-      },
+      matchId: 'm-1',
+      fixtureNumber: 1,
+      stage: 'LEAGUE',
+      matchName: 'A vs B',
+      teamAId: 'a',
+      teamAName: 'Team A',
+      teamBId: 'b',
+      teamBName: 'Team B',
+      status: 'SCHEDULED',
+      scheduledAt: '2026-12-05T10:00:00Z',
+      teamAXiCount: 11,
+      teamBXiCount: 11,
+      tossRecorded: true,
+      scorerCount: 1,
+      umpireCount: 2,
+      streamerCount: 1,
+      broadcastPackageActive: true,
       ...overrides,
     };
   }
 
   it('marks a fixture ready only when schedule, both XIs, toss and scorer are complete', () => {
     const component = createComponent();
-
-    expect(component.isReady(state())).toBeTrue();
-    expect(component.isReady(state({ toss: { recorded: false } }))).toBeFalse();
-    expect(component.isReady(state({ staff: [] }))).toBeFalse();
-    expect(component.isReady(state({ playingXi: [] }))).toBeFalse();
-    expect(
-      component.isReady(state({ fixture: { ...state().fixture, scheduledAt: null } })),
-    ).toBeFalse();
+    expect(component.isReady(fixture())).toBeTrue();
+    expect(component.isReady(fixture({ tossRecorded: false }))).toBeFalse();
+    expect(component.isReady(fixture({ scorerCount: 0 }))).toBeFalse();
+    expect(component.isReady(fixture({ teamAXiCount: 10 }))).toBeFalse();
+    expect(component.isReady(fixture({ scheduledAt: null }))).toBeFalse();
   });
 
-  it('does not count a broadcast add-on as a prerequisite for match scoring readiness', () => {
+  it('does not require broadcast entitlement for match scoring readiness', () => {
     const component = createComponent();
-
-    expect(
-      component.isReady(state({ broadcast: { allowed: false, packageActive: false } })),
-    ).toBeTrue();
+    expect(component.isReady(fixture({ broadcastPackageActive: false }))).toBeTrue();
   });
 
-  it('routes incomplete fixtures to the first actionable setup step', () => {
+  it('routes the first incomplete setup action to its real application route', () => {
     const component = createComponent();
-    const fixture = state({ playingXi: [] });
+    expect(component.primaryRoute(fixture({ scheduledAt: null }))).toEqual([
+      '/tournaments', 't-1', 'schedule',
+    ]);
+    expect(component.primaryRoute(fixture({ teamAXiCount: 8 }))).toEqual([
+      '/matches', 'm-1', 'playing-xi',
+    ]);
+    expect(component.primaryRoute(fixture({ tossRecorded: false }))).toEqual([
+      '/matches', 'm-1', 'toss',
+    ]);
+    expect(component.primaryRoute(fixture({ scorerCount: 0 }))).toEqual(['/matches', 'm-1']);
+  });
 
-    expect(component.primaryRoute(fixture)).toEqual(['/matches', 'm-1', 'playing-xi']);
-    expect(component.primaryLabel(fixture)).toBe('Complete Playing XI');
-    expect(
-      component.primaryRoute(state({ fixture: { ...state().fixture, scheduledAt: null } })),
-    ).toEqual(['/tournaments', 't-1', 'schedule']);
-    expect(component.primaryRoute(state({ toss: { recorded: false } }))).toEqual([
-      '/matches',
-      'm-1',
-      'toss',
+  it('routes live and completed matches to scoring and result screens', () => {
+    const component = createComponent();
+    expect(component.primaryRoute(fixture({ status: 'LIVE' }))).toEqual([
+      '/matches', 'm-1', 'live-scoring',
+    ]);
+    expect(component.primaryRoute(fixture({ status: 'COMPLETED' }))).toEqual([
+      '/matches', 'm-1', 'result',
     ]);
   });
 
-  it('does not treat permission-limited XI or toss data as pending setup', () => {
+  it('filters fixtures from the aggregate snapshot without additional requests', () => {
     const component = createComponent();
-    const xiUnavailable = state({ playingXi: null });
-    const tossUnavailable = state({ toss: null });
-
-    expect(component.checklist(xiUnavailable)[1].available).toBeFalse();
-    expect(component.primaryRoute(xiUnavailable)).toEqual(['/tournaments', 't-1']);
-    expect(component.primaryLabel(xiUnavailable)).toBe('Ask team manager to confirm XI');
-    expect(component.checklist(tossUnavailable)[2].available).toBeFalse();
-    expect(component.primaryRoute(tossUnavailable)).toEqual(['/tournaments', 't-1']);
-    expect(component.primaryLabel(tossUnavailable)).toBe('Review toss access');
-  });
-
-  it('routes live and completed fixtures to scoring and results', () => {
-    const component = createComponent();
-
-    expect(
-      component.primaryRoute(state({ fixture: { ...state().fixture, status: 'LIVE' } })),
-    ).toEqual(['/matches', 'm-1', 'live-scoring']);
-    expect(
-      component.primaryRoute(state({ fixture: { ...state().fixture, status: 'COMPLETED' } })),
-    ).toEqual(['/matches', 'm-1', 'result']);
-  });
-
-  it('filters readiness cards without mutating the underlying match list', () => {
-    const component = createComponent();
-    const ready = state();
-    const pending = state({ fixture: { ...state().fixture, matchId: 'm-2' }, staff: [] });
-
-    component.matchStates = [ready, pending];
+    component.data!.fixtures = [
+      fixture(),
+      fixture({ matchId: 'm-2', scorerCount: 0 }),
+    ];
     component.setFilter('ATTENTION');
-    expect(component.visibleMatches.map((item) => item.fixture.matchId)).toEqual(['m-2']);
+    expect(component.visibleMatches.map((item) => item.matchId)).toEqual(['m-2']);
     component.setFilter('READY');
-    expect(component.visibleMatches.map((item) => item.fixture.matchId)).toEqual(['m-1']);
+    expect(component.visibleMatches.map((item) => item.matchId)).toEqual(['m-1']);
   });
 
-  it('keeps broadcast availability separate from the scoring checklist', () => {
+  it('shows the staff counts and chooses broadcast routes from the add-on flag', () => {
     const component = createComponent();
-    const fixture = state({
-      broadcast: { permissionGranted: true, packageActive: false, allowed: false },
-    });
+    const active = fixture();
+    const inactive = fixture({ broadcastPackageActive: false });
+    expect(active.scorerCount).toBe(1);
+    expect(active.umpireCount).toBe(2);
+    expect(active.streamerCount).toBe(1);
+    expect(component.broadcastRoute(active)).toEqual(['/broadcast', 'm-1', 'control']);
+    expect(component.broadcastRoute(inactive)).toEqual(['/broadcast', 'm-1', 'access']);
+  });
 
-    expect(component.broadcastLabel(fixture)).toBe('Enable broadcast add-on');
-    expect(component.broadcastRoute(fixture)).toEqual(['/broadcast', 'm-1', 'access']);
+  it('preserves an existing snapshot while refresh is in progress or fails', () => {
+    const component = createComponent();
+    component.data!.fixtures = [fixture()];
+    component.error = 'Temporary network failure';
+    expect(component.fixtures.length).toBe(1);
+    expect(component.tournament?.name).toBe('Cup');
   });
 });

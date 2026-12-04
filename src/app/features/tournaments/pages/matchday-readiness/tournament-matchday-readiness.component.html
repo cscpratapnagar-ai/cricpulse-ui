@@ -1,8 +1,9 @@
 <section class="page matchday-page">
   <a class="back-link" [routerLink]="['/tournaments', id]">← Tournament command center</a>
+
   @if (loading) {
-    <section class="state-card" role="status">Loading match-day readiness…</section>
-  } @else if (error) {
+    <section class="state-card" role="status" aria-live="polite">Loading match-day readiness…</section>
+  } @else if (error && !tournament) {
     <section class="state-card error-state" role="alert">
       <h2>Readiness board unavailable</h2>
       <p>{{ error }}</p>
@@ -13,14 +14,16 @@
       <div>
         <span class="eyebrow">CRICPULSE · MATCH-DAY CONTROL</span>
         <h1>{{ tournament.name }}</h1>
-        <p>
-          {{ tournament.format }} · {{ tournament.overs }} overs · {{ fixtures.length }} fixtures
-        </p>
+        <p>{{ tournament.format }} · {{ tournament.overs }} overs · {{ data?.totalFixtures ?? fixtures.length }} fixtures</p>
       </div>
       <button type="button" class="refresh-button" [disabled]="refreshing" (click)="refresh()">
         {{ refreshing ? 'Refreshing…' : '↻ Refresh readiness' }}
       </button>
     </header>
+
+    @if (error) {
+      <p class="state-card error-state" role="alert">{{ error }} Existing data is still shown.</p>
+    }
 
     <section class="summary-grid" aria-label="Tournament match-day summary">
       <article class="summary-card ready-card">
@@ -49,143 +52,85 @@
       <div>
         <span class="eyebrow">FIXTURE READINESS</span>
         <h2>Match-day checklist</h2>
-        <p>Readiness is calculated from saved match data, not local assumptions.</p>
+        <p>One tournament snapshot supplies the readiness data for every fixture.</p>
       </div>
       <div class="filter-list" aria-label="Filter fixtures">
-        <button type="button" [class.active]="filter === 'ALL'" (click)="setFilter('ALL')">
-          All
-        </button>
-        <button
-          type="button"
-          [class.active]="filter === 'ATTENTION'"
-          (click)="setFilter('ATTENTION')"
-        >
-          Needs attention
-        </button>
-        <button type="button" [class.active]="filter === 'READY'" (click)="setFilter('READY')">
-          Ready
-        </button>
-        <button type="button" [class.active]="filter === 'LIVE'" (click)="setFilter('LIVE')">
-          Live
-        </button>
-        <button
-          type="button"
-          [class.active]="filter === 'COMPLETED'"
-          (click)="setFilter('COMPLETED')"
-        >
-          Completed
-        </button>
+        <button type="button" [class.active]="filter === 'ALL'" [attr.aria-pressed]="filter === 'ALL'" (click)="setFilter('ALL')">All</button>
+        <button type="button" [class.active]="filter === 'ATTENTION'" [attr.aria-pressed]="filter === 'ATTENTION'" (click)="setFilter('ATTENTION')">Needs attention</button>
+        <button type="button" [class.active]="filter === 'READY'" [attr.aria-pressed]="filter === 'READY'" (click)="setFilter('READY')">Ready</button>
+        <button type="button" [class.active]="filter === 'LIVE'" [attr.aria-pressed]="filter === 'LIVE'" (click)="setFilter('LIVE')">Live</button>
+        <button type="button" [class.active]="filter === 'COMPLETED'" [attr.aria-pressed]="filter === 'COMPLETED'" (click)="setFilter('COMPLETED')">Completed</button>
       </div>
     </section>
 
     @if (visibleMatches.length) {
       <div class="fixture-grid">
-        @for (state of visibleMatches; track state.fixture.matchId) {
-          <article
-            class="fixture-card"
-            [class.fixture-ready]="isReady(state)"
-            [class.fixture-live]="state.fixture.status === 'LIVE'"
-          >
+        @for (fixture of visibleMatches; track fixture.matchId) {
+          <article class="fixture-card" [class.fixture-ready]="isReady(fixture)" [class.fixture-live]="fixture.status === 'LIVE'">
             <header class="fixture-card-head">
               <div>
-                <span class="fixture-kicker">
-                  #{{ state.fixture.fixtureNumber || '—' }} · {{ state.fixture.stage }}
-                </span>
-                <span
-                  class="status-pill"
-                  [class.status-ready]="isReady(state)"
-                  [class.status-live]="state.fixture.status === 'LIVE'"
-                >
-                  {{
-                    state.fixture.status === 'COMPLETED'
-                      ? 'COMPLETED'
-                      : state.fixture.status === 'LIVE'
-                        ? 'LIVE'
-                        : isReady(state)
-                          ? 'READY'
-                          : 'ACTION REQUIRED'
-                  }}
+                <span class="fixture-kicker">#{{ fixture.fixtureNumber || '—' }} · {{ fixture.stage }}</span>
+                <span class="status-pill" [class.status-ready]="isReady(fixture)" [class.status-live]="fixture.status === 'LIVE'">
+                  {{ fixture.status === 'COMPLETED' ? 'COMPLETED' : fixture.status === 'LIVE' ? 'LIVE' : isReady(fixture) ? 'READY' : 'ACTION REQUIRED' }}
                 </span>
               </div>
-              <span class="fixture-time">{{ scheduledLabel(state.fixture.scheduledAt) }}</span>
+              <span class="fixture-time">{{ scheduledLabel(fixture.scheduledAt) }}</span>
             </header>
 
             <div class="match-title">
-              <h3>{{ state.fixture.teamAName }}</h3>
+              <h3>{{ fixture.teamAName }}</h3>
               <span>VS</span>
-              <h3>{{ state.fixture.teamBName }}</h3>
+              <h3>{{ fixture.teamBName }}</h3>
             </div>
-            <p class="match-name">{{ state.fixture.matchName }}</p>
+            <p class="match-name">{{ fixture.matchName }}</p>
 
             <div class="readiness-checks">
-              @for (item of checklist(state); track item.label) {
-                <div
-                  class="check-row"
-                  [class.check-complete]="item.complete"
-                  [class.check-unknown]="!item.available"
-                >
+              @for (item of checklist(fixture); track item.label) {
+                <div class="check-row" [class.check-complete]="item.complete">
                   <span class="check-icon" aria-hidden="true">{{ item.complete ? '✓' : '!' }}</span>
                   <span class="check-copy">
                     <strong>{{ item.label }}</strong>
                     <small>{{ item.detail }}</small>
                   </span>
-                  <span class="check-state">{{
-                    item.complete ? 'Done' : item.available ? 'Pending' : 'Verify'
-                  }}</span>
+                  <span class="check-state">{{ item.complete ? 'Done' : 'Pending' }}</span>
                 </div>
               }
             </div>
 
+            <section class="staff-summary" aria-label="Match staff assignments">
+              <div><strong>{{ fixture.scorerCount }}</strong><small>Scorers</small></div>
+              <div><strong>{{ fixture.umpireCount }}</strong><small>Umpires</small></div>
+              <div><strong>{{ fixture.streamerCount }}</strong><small>Streamers</small></div>
+            </section>
+
             <div class="broadcast-strip">
-              <span
-                class="broadcast-indicator"
-                [class.broadcast-enabled]="state.broadcast?.allowed"
-              ></span>
+              <span class="broadcast-indicator" [class.broadcast-enabled]="fixture.broadcastPackageActive"></span>
               <div>
-                <strong>Broadcast readiness</strong>
-                <small>
-                  @if (state.broadcast === null) {
-                    Access could not be verified
-                  } @else if (state.broadcast.allowed) {
-                    Access active ·
-                    {{
-                      hasBroadcastOperator(state) ? 'Operator assigned' : 'No named operator found'
-                    }}
-                  } @else if (!state.broadcast.packageActive) {
-                    Broadcast add-on is not active
-                  } @else if (!state.broadcast.permissionGranted) {
-                    Broadcast operator permission is missing
-                  } @else {
-                    Broadcast access is not available
-                  }
-                </small>
+                <strong>Broadcast add-on</strong>
+                <small>{{ fixture.broadcastPackageActive ? 'Package active for this tournament' : 'Package not active' }}</small>
               </div>
-              <a [routerLink]="broadcastRoute(state)">{{ broadcastLabel(state) }} →</a>
+              <a [routerLink]="broadcastRoute(fixture)">{{ broadcastLabel(fixture) }} →</a>
             </div>
 
             <footer class="fixture-actions">
-              <a class="primary-button" [routerLink]="primaryRoute(state)">
-                {{ primaryLabel(state) }} →
-              </a>
-              <a class="secondary-button" [routerLink]="['/matches', state.fixture.matchId]">
-                Match overview
-              </a>
+              <a class="primary-button" [routerLink]="primaryRoute(fixture)">{{ primaryLabel(fixture) }} →</a>
+              <a class="secondary-button" [routerLink]="['/matches', fixture.matchId]">Match overview</a>
             </footer>
           </article>
         }
       </div>
     } @else {
       <section class="state-card empty-state">
-        <h3>No fixtures in this view</h3>
-        <p>Change the filter or generate fixtures from the tournament command center.</p>
+        <h3>{{ fixtures.length ? 'No fixtures in this view' : 'No fixtures created yet' }}</h3>
+        <p>{{ fixtures.length ? 'Change the filter to see other fixtures.' : 'Create or generate fixtures from the tournament command center.' }}</p>
         <a class="secondary-button" [routerLink]="['/tournaments', id]">Open tournament</a>
       </section>
     }
 
     <p class="board-note">
-      Readiness requires a scheduled kickoff, 11 selected players per team, a recorded toss and an
-      assigned scorer. Checks the signed-in account cannot access are marked Verify, not Pending.
-      Broadcast access is reported separately and does not block match scoring.
+      Readiness requires a scheduled kickoff, at least 11 selected players per team, a recorded toss and an assigned scorer.
+      Broadcast entitlement is displayed separately and does not block match scoring. Setup actions remain subject to the
+      destination screen’s role and access guards.
     </p>
   } @else {
     <section class="state-card">
