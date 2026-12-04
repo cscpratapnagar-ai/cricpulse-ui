@@ -64,6 +64,7 @@ interface FixtureReadiness {
 interface ChecklistItem {
   label: string;
   complete: boolean;
+  available: boolean;
   detail: string;
 }
 
@@ -221,6 +222,7 @@ export class TournamentMatchdayReadinessComponent {
       {
         label: 'Fixture scheduled',
         complete: !!state.fixture.scheduledAt,
+        available: true,
         detail: state.fixture.scheduledAt
           ? this.scheduledLabel(state.fixture.scheduledAt)
           : 'Date and time pending',
@@ -228,6 +230,7 @@ export class TournamentMatchdayReadinessComponent {
       {
         label: 'Playing XI',
         complete: counts.teamA >= 11 && counts.teamB >= 11,
+        available: state.playingXi !== null,
         detail:
           state.playingXi === null
             ? 'Lineup access unavailable'
@@ -236,6 +239,7 @@ export class TournamentMatchdayReadinessComponent {
       {
         label: 'Toss recorded',
         complete: state.toss?.recorded === true,
+        available: state.toss !== null,
         detail:
           state.toss === null
             ? 'Toss status unavailable'
@@ -246,6 +250,7 @@ export class TournamentMatchdayReadinessComponent {
       {
         label: 'Scorer assigned',
         complete: !!state.staff?.some((person) => person.role === 'SCORER'),
+        available: state.staff !== null,
         detail:
           state.staff === null
             ? 'Staff access unavailable'
@@ -285,9 +290,11 @@ export class TournamentMatchdayReadinessComponent {
 
     const checks = this.checklist(state);
     if (!checks[0].complete) return ['/tournaments', this.id, 'schedule'];
+    if (!checks[1].available) return ['/tournaments', this.id];
     if (!checks[1].complete) return ['/matches', fixture.matchId, 'playing-xi'];
+    if (!checks[2].available) return ['/tournaments', this.id];
     if (!checks[2].complete) return ['/matches', fixture.matchId, 'toss'];
-    if (!checks[3].complete) return ['/tournaments', this.id];
+    if (!checks[3].available || !checks[3].complete) return ['/tournaments', this.id];
 
     return ['/matches', fixture.matchId];
   }
@@ -300,8 +307,11 @@ export class TournamentMatchdayReadinessComponent {
 
     const checks = this.checklist(state);
     if (!checks[0].complete) return 'Schedule fixture';
+    if (!checks[1].available) return 'Ask team manager to confirm XI';
     if (!checks[1].complete) return 'Complete Playing XI';
+    if (!checks[2].available) return 'Review toss access';
     if (!checks[2].complete) return 'Record toss';
+    if (!checks[3].available) return 'Review staff access';
     if (!checks[3].complete) return 'Assign match scorer';
 
     return 'Open match overview';
