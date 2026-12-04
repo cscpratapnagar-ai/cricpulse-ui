@@ -172,6 +172,7 @@ export class MatchResultComponent {
     }
   }
 
+  // prettier-ignore
   submitCorrection(): void {
     if (!this.matchId || !this.result || this.correctionSaving) return;
 
