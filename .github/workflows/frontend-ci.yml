@@ -50,11 +50,6 @@ jobs:
           cache: npm
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
-      - name: Inspect canonical Prettier output for readiness files
-        run: |
-          npx --yes prettier@3.5.3 --write src/app/features/tournaments/pages/matchday-readiness/tournament-matchday-readiness.component.ts scripts/e2e/matchday-readiness.spec.mjs
-          echo MATCHDAY_COMPONENT_BASE64=$(base64 -w0 src/app/features/tournaments/pages/matchday-readiness/tournament-matchday-readiness.component.ts)
-          echo MATCHDAY_E2E_BASE64=$(base64 -w0 scripts/e2e/matchday-readiness.spec.mjs)
       - name: Audit CI security and reproducibility policy
         run: npm run ci:policy:audit
       - name: Verify formatting
