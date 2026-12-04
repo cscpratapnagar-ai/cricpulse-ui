@@ -1,5 +1,9 @@
-import { MatchdayFixtureReadiness } from '../../models/tournament-matchday-readiness.model';
-import { TournamentMatchdayReadinessComponent } from './tournament-matchday-readiness.component';
+import {
+  MatchdayFixtureReadiness,
+} from '../../models/tournament-matchday-readiness.model';
+import {
+  TournamentMatchdayReadinessComponent,
+} from './tournament-matchday-readiness.component';
 
 describe('TournamentMatchdayReadinessComponent', () => {
   function createComponent(): TournamentMatchdayReadinessComponent {
