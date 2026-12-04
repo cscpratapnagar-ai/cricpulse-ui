@@ -134,7 +134,8 @@ export class MatchResultComponent {
   openCorrection(): void {
     if (!this.result || this.result.status !== 'COMPLETED') return;
     if (this.historyLoading || this.historyError) {
-      this.correctionError = 'Correction history must load successfully before a result can be corrected.';
+      this.correctionError =
+        'Correction history must load successfully before a result can be corrected.';
       return;
     }
 
@@ -219,7 +220,8 @@ export class MatchResultComponent {
         this.correctionSaving = false;
         if (error.status === 409) {
           this.correctionError =
-            'This result was changed by someone else. The latest result and history have been reloaded; review them before trying again.';
+            'This result was changed by someone else. The latest result and history have been reloaded; ' +
+            'review them before trying again.';
           this.loadResult();
           return;
         }
