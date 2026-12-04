@@ -18,7 +18,11 @@ function playingXi(teamACount, teamBCount) {
 async function authenticateAs(page, role = 'TOURNAMENT_OWNER') {
   await page.route('**/api/**', (route) => {
     const path = new URL(route.request().url()).pathname;
-    if (path.endsWith('/sponsors') || path.endsWith('/sponsor-report')) {
+    if (
+      path.endsWith('/sponsors') ||
+      path.endsWith('/sponsor-report') ||
+      path.endsWith('/staff')
+    ) {
       return route.fulfill({ json: [] });
     }
     return route.fulfill({ json: {} });
