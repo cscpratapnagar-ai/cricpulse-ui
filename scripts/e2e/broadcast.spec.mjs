@@ -348,7 +348,7 @@ test('OBS auto overlay preserves event order through reconnect, replay and innin
 
   const firstConnectionCount = connectionCount;
   const firstSubscriptionCount = subscriptionCount;
-  activeSocket.close();
+  activeSocket.close({ code: 4000, reason: 'simulate a dropped broadcast connection' });
   await expect
     .poll(
       () =>
