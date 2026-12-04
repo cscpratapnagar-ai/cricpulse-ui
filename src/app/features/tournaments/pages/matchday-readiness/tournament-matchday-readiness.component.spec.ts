@@ -105,6 +105,24 @@ describe('TournamentMatchdayReadinessComponent', () => {
     expect(component.visibleMatches.map((item) => item.matchId)).toEqual(['m-1']);
   });
 
+  it('keeps live and completed fixtures out of ready and attention totals', () => {
+    const component = createComponent();
+    component.data!.fixtures = [
+      fixture(),
+      fixture({ matchId: 'm-live', status: 'LIVE' }),
+      fixture({ matchId: 'm-completed', status: 'COMPLETED' }),
+      fixture({ matchId: 'm-attention', scorerCount: 0 }),
+    ];
+
+    expect(component.readyCount).toBe(1);
+    expect(component.attentionCount).toBe(1);
+
+    component.setFilter('READY');
+    expect(component.visibleMatches.map((item) => item.matchId)).toEqual(['m-1']);
+    component.setFilter('ATTENTION');
+    expect(component.visibleMatches.map((item) => item.matchId)).toEqual(['m-attention']);
+  });
+
   it('shows staff counts and selects the broadcast route', () => {
     const component = createComponent();
     const active = fixture();
