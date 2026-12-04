@@ -48,6 +48,7 @@ interface ObsAutomationScore {
   runs: number;
   wickets: number;
   legalBalls: number;
+  totalOvers?: number | null;
   status?: string;
   eventVersion?: number;
   eventId?: string;
