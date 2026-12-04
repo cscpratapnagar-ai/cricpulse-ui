@@ -51,10 +51,6 @@ jobs:
         run: npm ci --no-audit --no-fund
       - name: Audit CI security and reproducibility policy
         run: npm run ci:policy:audit
-      - name: Normalize and inspect readiness formatting (temporary)
-        run: |
-          npx --yes prettier@3.5.3 --write src/app/features/tournaments/pages/matchday-readiness/tournament-matchday-readiness.component.ts src/app/features/tournaments/pages/matchday-readiness/tournament-matchday-readiness.component.spec.ts
-          git diff -- src/app/features/tournaments/pages/matchday-readiness/tournament-matchday-readiness.component.ts src/app/features/tournaments/pages/matchday-readiness/tournament-matchday-readiness.component.spec.ts
       - name: Verify formatting
         run: npm run format:check
       - name: Verify TypeScript
