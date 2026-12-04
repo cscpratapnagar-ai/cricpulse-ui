@@ -83,6 +83,46 @@ type EventKind =
   | 'RESULT'
   | 'PLAYER_OF_THE_MATCH'
   | 'MATCH_START';
+const OVERLAY_MODES: readonly OverlayMode[] = [
+  'strip',
+  'batter',
+  'bowler',
+  'partnership',
+  'fall-of-wickets',
+  'innings-break',
+  'match-result',
+  'sponsor',
+  'event',
+  'auto',
+];
+const OVERLAY_THEMES = ['lime', 'blue', 'purple', 'orange'] as const;
+const EVENT_KINDS: readonly EventKind[] = [
+  'FOUR',
+  'SIX',
+  'WICKET',
+  'NEW_BATTER',
+  'MILESTONE',
+  'OVER_COMPLETE',
+  'INNINGS_BREAK',
+  'RESULT',
+  'PLAYER_OF_THE_MATCH',
+  'MATCH_START',
+];
+
+function readOverlayMode(value: string | null): OverlayMode {
+  return OVERLAY_MODES.includes(value as OverlayMode) ? (value as OverlayMode) : 'strip';
+}
+
+function readOverlayTheme(value: string | null): 'lime' | 'blue' | 'purple' | 'orange' {
+  return OVERLAY_THEMES.includes(value as (typeof OVERLAY_THEMES)[number])
+    ? (value as (typeof OVERLAY_THEMES)[number])
+    : 'lime';
+}
+
+function readEventKind(value: string | null): EventKind {
+  return EVENT_KINDS.includes(value as EventKind) ? (value as EventKind) : 'FOUR';
+}
+
 interface AutoEvent {
   kind: EventKind;
   title: string;
@@ -106,13 +146,9 @@ export class BroadcastOverlayComponent implements OnDestroy {
   private readonly http = inject(HttpClient);
   private readonly liveScore = inject(LiveScoreService);
   readonly matchId = this.route.snapshot.paramMap.get('id') || '';
-  readonly theme: 'lime' | 'blue' | 'purple' | 'orange' =
-    (this.route.snapshot.queryParamMap.get('theme') as 'lime' | 'blue' | 'purple' | 'orange') ||
-    'lime';
-  readonly mode: OverlayMode =
-    (this.route.snapshot.queryParamMap.get('mode') as OverlayMode) || 'strip';
-  readonly eventKind: EventKind =
-    (this.route.snapshot.queryParamMap.get('event') as EventKind) || 'FOUR';
+  readonly theme = readOverlayTheme(this.route.snapshot.queryParamMap.get('theme'));
+  readonly mode = readOverlayMode(this.route.snapshot.queryParamMap.get('mode'));
+  readonly eventKind = readEventKind(this.route.snapshot.queryParamMap.get('event'));
   match: Match | null = null;
   innings: BroadcastInnings[] = [];
   score$ = of<LiveScore | null>(null);
