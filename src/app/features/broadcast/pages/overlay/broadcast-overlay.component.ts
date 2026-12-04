@@ -90,6 +90,7 @@ interface AutoEvent {
   mark: string;
   version: number;
   milestoneLevel?: 50 | 100;
+  eventKey?: string;
 }
 
 @Component({
@@ -129,6 +130,8 @@ export class BroadcastOverlayComponent implements OnDestroy {
   private previousScore: LiveScore | null = null;
   private previousInningsId: string | null = null;
   private autoTimer: ReturnType<typeof setTimeout> | undefined;
+  private readonly pendingAutoEvents: AutoEvent[] = [];
+  private autoEventActive = false;
   private refreshTimer: ReturnType<typeof setInterval> | undefined;
   private refreshInFlight = false;
   private refreshRetryTimer?: ReturnType<typeof setTimeout>;
@@ -214,6 +217,8 @@ export class BroadcastOverlayComponent implements OnDestroy {
     this.localAuthoritativeSubscription = undefined;
     this.localScore$.complete();
     if (this.autoTimer) clearTimeout(this.autoTimer);
+    this.pendingAutoEvents.length = 0;
+    this.autoEventActive = false;
     if (this.refreshTimer) clearInterval(this.refreshTimer);
     if (this.refreshRetryTimer) clearTimeout(this.refreshRetryTimer);
   }
@@ -572,17 +577,99 @@ export class BroadcastOverlayComponent implements OnDestroy {
       this.previousScore = score;
       return;
     }
-    const event = this.detectEvent(score, this.previousScore);
+    const events = this.detectEvents(score, this.previousScore);
     this.previousScore = score;
-    if (!event) return;
-    this.autoEvent = null;
+    if (!events.length) return;
+    this.enqueueAutoEvents(events);
+  }
+
+  private enqueueAutoEvents(events: AutoEvent[]): void {
+    const known = new Set([
+      ...(this.autoEvent?.eventKey ? [this.autoEvent.eventKey] : []),
+      ...this.pendingAutoEvents.map((event) => event.eventKey || event.kind + ':' + event.version),
+    ]);
+    for (const event of events) {
+      const key = event.eventKey || event.kind + ':' + event.version;
+      if (known.has(key)) continue;
+      known.add(key);
+      this.pendingAutoEvents.push(event);
+    }
+    if (this.pendingAutoEvents.length > 12) {
+      this.pendingAutoEvents.splice(0, this.pendingAutoEvents.length - 12);
+    }
+    this.showNextAutoEvent();
+  }
+
+  private showNextAutoEvent(): void {
+    if (this.destroyed || this.autoEventActive || !this.pendingAutoEvents.length) return;
+    const event = this.pendingAutoEvents.shift()!;
+    this.autoEventActive = true;
     queueMicrotask(() => {
+      if (this.destroyed) return;
       this.autoEvent = event;
       this.activeSponsor = null;
       this.loadSponsorForEvent(event.kind);
       if (this.autoTimer) clearTimeout(this.autoTimer);
-      this.autoTimer = setTimeout(() => (this.autoEvent = null), this.eventDuration(event.kind));
+      this.autoTimer = setTimeout(() => this.finishAutoEvent(), this.eventDuration(event.kind));
     });
+  }
+
+  private finishAutoEvent(): void {
+    if (this.autoTimer) clearTimeout(this.autoTimer);
+    this.autoTimer = undefined;
+    this.autoEvent = null;
+    this.activeSponsor = null;
+    this.autoEventActive = false;
+    this.showNextAutoEvent();
+  }
+
+  private detectEvents(score: LiveScore, previous: LiveScore | null): AutoEvent[] {
+    if (!previous || previous.inningsId !== score.inningsId) {
+      const firstEvent = this.detectEvent(score, previous);
+      return firstEvent ? [firstEvent] : [];
+    }
+    const previousDeliveryId = previous.recentBalls?.at(-1)?.deliveryId;
+    const currentBalls = score.recentBalls || [];
+    const previousIndex = previousDeliveryId
+      ? currentBalls.findIndex((ball) => ball.deliveryId === previousDeliveryId)
+      : -1;
+    const unseenBalls = previousIndex >= 0 ? currentBalls.slice(previousIndex + 1) : [];
+    if (unseenBalls.length > 1) {
+      return unseenBalls.flatMap((ball) => this.eventsForDelivery(ball, score));
+    }
+    const event = this.detectEvent(score, previous);
+    return event ? [event] : [];
+  }
+
+  private eventsForDelivery(ball: LiveRecentBall, score: LiveScore): AutoEvent[] {
+    const version = score.eventVersion ?? score.sequenceNo ?? Date.now();
+    const eventKey = ball.deliveryId || score.inningsId + ':' + ball.overNumber + ':' + ball.ballNumber;
+    const events: AutoEvent[] = [];
+    if (ball.wicketType) {
+      events.push({
+        kind: 'WICKET',
+        title: 'WICKET',
+        detail: ball.wicketType.replaceAll('_', ' '),
+        mark: 'W',
+        version,
+        eventKey,
+      });
+    } else if (ball.totalRuns === 6 && ball.legalDelivery) {
+      events.push({ kind: 'SIX', title: 'SIX', detail: 'MAXIMUM', mark: '6', version, eventKey });
+    } else if (ball.totalRuns === 4 && ball.legalDelivery) {
+      events.push({ kind: 'FOUR', title: 'FOUR', detail: 'BOUNDARY', mark: '4', version, eventKey });
+    }
+    if (ball.legalDelivery && ball.ballNumber === 6) {
+      events.push({
+        kind: 'OVER_COMPLETE',
+        title: 'OVER COMPLETE',
+        detail: ball.overNumber + '.0 OVERS',
+        mark: 'OV',
+        version,
+        eventKey: eventKey + ':over',
+      });
+    }
+    return events;
   }
 
   private loadSponsorForEvent(kind: EventKind) {
@@ -642,8 +729,7 @@ export class BroadcastOverlayComponent implements OnDestroy {
         if (this.autoTimer) clearTimeout(this.autoTimer);
         this.autoTimer = setTimeout(() => {
           if (requestSequence !== this.sponsorRequestSequence) return;
-          this.autoEvent = null;
-          this.activeSponsor = null;
+          this.finishAutoEvent();
         }, this.sponsorDuration * 1000);
       });
   }
