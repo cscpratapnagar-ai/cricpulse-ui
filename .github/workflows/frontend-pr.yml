@@ -38,12 +38,6 @@ jobs:
         run: npm run ci:policy:audit
       - name: Verify formatting
         run: npm run format:check
-      - name: Print canonical formatting for new tests (temporary diagnostic)
-        if: always()
-        run: |
-          npx --yes prettier@3.5.3 --write src/app/core/routing/match-lifecycle.guard.spec.ts scripts/e2e/matchday-control-room.spec.mjs
-          cat src/app/core/routing/match-lifecycle.guard.spec.ts
-          cat scripts/e2e/matchday-control-room.spec.mjs
       - name: Verify TypeScript
         run: npm run typecheck
       - name: Audit canonical component structure
