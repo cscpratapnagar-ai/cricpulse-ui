@@ -58,10 +58,7 @@ describe('MatchResultComponent', () => {
     },
   ];
 
-  function createComponent(
-    resultResponse = result,
-    historyResponse: unknown = history,
-  ): void {
+  function createComponent(resultResponse = result, historyResponse: unknown = history): void {
     http.get.and.returnValues(of(resultResponse), of(historyResponse));
     fixture = TestBed.createComponent(MatchResultComponent);
     component = fixture.componentInstance;
@@ -88,9 +85,7 @@ describe('MatchResultComponent', () => {
     createComponent();
 
     expect(http.get).toHaveBeenCalledWith(API_BASE_URL + '/matches/match-1/result');
-    expect(http.get).toHaveBeenCalledWith(
-      API_BASE_URL + '/matches/match-1/result/history',
-    );
+    expect(http.get).toHaveBeenCalledWith(API_BASE_URL + '/matches/match-1/result/history');
     expect(component.result?.matchId).toBe('match-1');
     expect(component.correctionHistory.length).toBe(2);
     expect(component.resultVersion).toBe(3);
@@ -135,9 +130,7 @@ describe('MatchResultComponent', () => {
     component.correctionReason = 'The official scorecard was corrected after review.';
     component.submitCorrection();
 
-    expect(http.patch).toHaveBeenCalledWith(
-      API_BASE_URL + '/matches/match-1/result',
-      {
+    expect(http.patch).toHaveBeenCalledWith(API_BASE_URL + '/matches/match-1/result', {
         expectedVersion: 3,
         resultType: 'WIN',
         winningTeamId: 'team-b',
@@ -196,9 +189,7 @@ describe('MatchResultComponent', () => {
     fixture = TestBed.createComponent(MatchResultComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
-    http.patch.and.returnValue(
-      throwError(() => new HttpErrorResponse({ status: 409 })),
-    );
+    http.patch.and.returnValue(throwError(() => new HttpErrorResponse({ status: 409 })));
 
     component.correctedResultText = 'Tigers won by 3 wickets';
     component.correctionReason = 'The official scorecard was corrected after review.';
@@ -211,9 +202,7 @@ describe('MatchResultComponent', () => {
 
   it('shows an explicit permission error when a non-manager attempts correction', () => {
     createComponent();
-    http.patch.and.returnValue(
-      throwError(() => new HttpErrorResponse({ status: 403 })),
-    );
+    http.patch.and.returnValue(throwError(() => new HttpErrorResponse({ status: 403 })));
 
     component.correctedResultText = 'Tigers won by 3 wickets';
     component.correctionReason = 'The official scorecard was corrected after review.';
