@@ -41,7 +41,7 @@ describe('MatchResultComponent', () => {
       previousVersion: 2,
       newVersion: 3,
       previousResult: '{"resultType":"TIE","resultText":"Match tied"}',
-      correctedResult: '{"resultType":"WIN","resultText":"Falcons won by 24 runs","resultMargin":24}',
+      correctedResult: '{"resultType":"WIN","resultText":"Falcons won","resultMargin":24}',
       reason: 'Official scorecard review confirmed the final total.',
       actor: 'admin@example.com',
       createdAt: '2026-12-04T10:00:00Z',
@@ -87,9 +87,9 @@ describe('MatchResultComponent', () => {
   it('loads the completed result and the newest audit revision', () => {
     createComponent();
 
-    expect(http.get).toHaveBeenCalledWith('${API_BASE_URL}/matches/match-1/result');
+    expect(http.get).toHaveBeenCalledWith(API_BASE_URL + '/matches/match-1/result');
     expect(http.get).toHaveBeenCalledWith(
-      '${API_BASE_URL}/matches/match-1/result/history',
+      API_BASE_URL + '/matches/match-1/result/history',
     );
     expect(component.result?.matchId).toBe('match-1');
     expect(component.correctionHistory.length).toBe(2);
@@ -136,7 +136,7 @@ describe('MatchResultComponent', () => {
     component.submitCorrection();
 
     expect(http.patch).toHaveBeenCalledWith(
-      '${API_BASE_URL}/matches/match-1/result',
+      API_BASE_URL + '/matches/match-1/result',
       {
         expectedVersion: 3,
         resultType: 'WIN',
@@ -163,7 +163,7 @@ describe('MatchResultComponent', () => {
     component.submitCorrection();
 
     expect(http.patch).toHaveBeenCalledWith(
-      '${API_BASE_URL}/matches/match-1/result',
+      API_BASE_URL + '/matches/match-1/result',
       jasmine.objectContaining({
         expectedVersion: 3,
         resultType: 'TIE',
