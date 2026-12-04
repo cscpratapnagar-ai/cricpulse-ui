@@ -181,6 +181,7 @@ export class MatchResultComponent {
     this.sendCorrection(payload);
   }
 
+  // prettier-ignore
   private buildCorrectionPayload(result: MatchResult): CorrectionPayload | null {
     const reason = this.correctionReason.trim();
     const resultText = this.correctedResultText.trim();
