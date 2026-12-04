@@ -61,6 +61,12 @@ interface FixtureReadiness {
   broadcast: BroadcastAccess | null;
 }
 
+interface ChecklistItem {
+  label: string;
+  complete: boolean;
+  detail: string;
+}
+
 type ReadinessFilter = 'ALL' | 'ATTENTION' | 'READY' | 'LIVE' | 'COMPLETED';
 
 @Component({
@@ -208,9 +214,7 @@ export class TournamentMatchdayReadinessComponent {
     );
   }
 
-  checklist(
-    state: FixtureReadiness,
-  ): { label: string; complete: boolean; detail: string }[] {
+  checklist(state: FixtureReadiness): ChecklistItem[] {
     const counts = this.lineupCounts(state);
 
     return [
