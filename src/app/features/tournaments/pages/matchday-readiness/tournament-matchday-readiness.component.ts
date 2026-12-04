@@ -6,7 +6,9 @@ import {
   MatchdayFixtureReadiness,
   TournamentMatchdayReadinessResponse,
 } from '../../models/tournament-matchday-readiness.model';
-import { TournamentMatchdayReadinessService } from '../../services/tournament-matchday-readiness.service';
+import {
+  TournamentMatchdayReadinessService,
+} from '../../services/tournament-matchday-readiness.service';
 
 interface ChecklistItem {
   label: string;
@@ -139,8 +141,12 @@ export class TournamentMatchdayReadinessComponent {
       {
         label: 'Playing XI',
         complete: fixture.teamAXiCount >= 11 && fixture.teamBXiCount >= 11,
-        detail:
-          `${fixture.teamAName} ${fixture.teamAXiCount}/11 · ${fixture.teamBName} ${fixture.teamBXiCount}/11`,
+        detail: [
+          fixture.teamAName,
+          `${fixture.teamAXiCount}/11 ·`,
+          fixture.teamBName,
+          `${fixture.teamBXiCount}/11`,
+        ].join(' '),
       },
       {
         label: 'Toss recorded',
