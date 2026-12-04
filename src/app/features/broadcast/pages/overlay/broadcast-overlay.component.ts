@@ -170,6 +170,7 @@ export class BroadcastOverlayComponent implements OnDestroy {
   private autoEventActive = false;
   private refreshTimer: ReturnType<typeof setInterval> | undefined;
   private refreshInFlight = false;
+  private refreshSubscription?: Subscription;
   private refreshRetryTimer?: ReturnType<typeof setTimeout>;
   private refreshRetryAttempt = 0;
   private matchStartSponsorRequested = false;
@@ -251,6 +252,8 @@ export class BroadcastOverlayComponent implements OnDestroy {
     this.localRelaySocket = undefined;
     this.localAuthoritativeSubscription?.unsubscribe();
     this.localAuthoritativeSubscription = undefined;
+    this.refreshSubscription?.unsubscribe();
+    this.refreshSubscription = undefined;
     this.localScore$.complete();
     if (this.autoTimer) clearTimeout(this.autoTimer);
     this.pendingAutoEvents.length = 0;
@@ -398,13 +401,14 @@ export class BroadcastOverlayComponent implements OnDestroy {
   }
 
   private refreshBroadcastState() {
+    if (this.destroyed) return;
     // Polling is background work: never flash the app-wide loading screen in OBS.
     // Also prevent slow requests from stacking up behind the 2-second poll timer.
     if (this.refreshInFlight) return;
     this.refreshInFlight = true;
     const backgroundOptions = { context: new HttpContext().set(SKIP_GLOBAL_LOADING, true) };
 
-    this.http
+    const requestSubscription = this.http
       .get<BroadcastState>(
         API_ORIGIN + '/api/public/matches/' + this.matchId + '/broadcast-state',
         backgroundOptions,
@@ -461,9 +465,15 @@ export class BroadcastOverlayComponent implements OnDestroy {
             ),
         ),
       )
-      .pipe(finalize(() => (this.refreshInFlight = false)))
+      .pipe(
+        finalize(() => {
+          this.refreshInFlight = false;
+          this.refreshSubscription = undefined;
+        }),
+      )
       .subscribe({
         next: (state) => {
+          if (this.destroyed) return;
           this.refreshRetryAttempt = 0;
           if (this.refreshRetryTimer) clearTimeout(this.refreshRetryTimer);
           this.refreshRetryTimer = undefined;
@@ -539,6 +549,7 @@ export class BroadcastOverlayComponent implements OnDestroy {
           }
         },
         error: (error) => {
+          if (this.destroyed) return;
           this.broadcastHealth = this.match ? 'STALE' : 'ERROR';
           this.broadcastError =
             error?.status === 404
@@ -547,6 +558,7 @@ export class BroadcastOverlayComponent implements OnDestroy {
           if (error?.status !== 404) this.scheduleBroadcastStateRetry();
         },
       });
+    this.refreshSubscription = requestSubscription;
   }
 
   get broadcastHealthLabel(): string {
