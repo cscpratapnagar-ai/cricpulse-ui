@@ -326,7 +326,11 @@ export class ScorerComponent implements OnDestroy {
       this.message = 'Start an innings first.';
       return;
     }
-    if ((!this.leaseReady || !this.leaseToken) && typeof navigator !== 'undefined' && navigator.onLine) {
+    if (
+      (!this.leaseReady || !this.leaseToken) &&
+      typeof navigator !== 'undefined' &&
+      navigator.onLine
+    ) {
       this.message = 'Scorer session is not secured. Reconnect before scoring.';
       return;
     }
@@ -355,7 +359,13 @@ export class ScorerComponent implements OnDestroy {
     const commandId = this.pendingCommandId;
     const label = wicketType ? 'Wicket' : `${batRuns || extraType || 0} run(s)`;
     if (typeof navigator !== 'undefined' && !navigator.onLine) {
-      this.enqueuePendingDelivery({ commandId, payload, legal, label, createdAt: new Date().toISOString() });
+      this.enqueuePendingDelivery({
+        commandId,
+        payload,
+        legal,
+        label,
+        createdAt: new Date().toISOString(),
+      });
       this.applyDeliveryToLocalDisplay(payload, legal);
       this.pendingCommandId = '';
       this.message = 'Offline delivery saved on this device. It will sync after reconnection.';
@@ -373,10 +383,17 @@ export class ScorerComponent implements OnDestroy {
         },
         error: (error) => {
           if (error?.status === 0 || error?.status >= 500) {
-            this.enqueuePendingDelivery({ commandId, payload, legal, label, createdAt: new Date().toISOString() });
+            this.enqueuePendingDelivery({
+              commandId,
+              payload,
+              legal,
+              label,
+              createdAt: new Date().toISOString(),
+            });
             this.applyDeliveryToLocalDisplay(payload, legal);
             this.pendingCommandId = '';
-            this.message = 'Delivery response was interrupted. Saved for safe retry with the same command ID.';
+            this.message =
+              'Delivery response was interrupted. Saved for safe retry with the same command ID.';
             return;
           }
           this.message =
@@ -407,7 +424,8 @@ export class ScorerComponent implements OnDestroy {
         );
       }
     } catch {
-      this.offlineQueueMessage = 'Saved delivery queue could not be read. Do not clear browser data until it is recovered.';
+      this.offlineQueueMessage =
+        'Saved delivery queue could not be read. Do not clear browser data until it is recovered.';
     }
   }
 
@@ -420,7 +438,8 @@ export class ScorerComponent implements OnDestroy {
         localStorage.removeItem(this.offlineQueueStorageKey);
       }
     } catch {
-      this.offlineQueueMessage = 'Browser storage is full. Stop scoring and export/recover pending deliveries before leaving this page.';
+      this.offlineQueueMessage =
+        'Browser storage is full. Stop scoring and export/recover pending deliveries before leaving this page.';
     }
   }
 
@@ -431,14 +450,17 @@ export class ScorerComponent implements OnDestroy {
     }
   }
 
-  private applyDeliveryToLocalDisplay(
-    payload: PendingDelivery['payload'],
-    legal: boolean,
-  ): void {
+  private applyDeliveryToLocalDisplay(payload: PendingDelivery['payload'], legal: boolean): void {
     const { batRuns, extraRuns, extraType, wicketType } = payload;
     this.overBalls = [
       ...this.overBalls,
-      wicketType ? 'W' : extraType === 'WIDE' ? 'Wd' : extraType === 'NO_BALL' ? 'Nb' : String(batRuns + extraRuns),
+      wicketType
+        ? 'W'
+        : extraType === 'WIDE'
+          ? 'Wd'
+          : extraType === 'NO_BALL'
+            ? 'Nb'
+            : String(batRuns + extraRuns),
     ];
     this.partnershipRuns += batRuns + extraRuns;
     this.partnershipBalls += legal ? 1 : 0;
@@ -475,7 +497,8 @@ export class ScorerComponent implements OnDestroy {
       !this.leaseReady ||
       !this.leaseToken ||
       (typeof navigator !== 'undefined' && !navigator.onLine)
-    ) return;
+    )
+      return;
 
     const delivery = this.pendingDeliveries[0];
     this.syncingOfflineDeliveries = true;
@@ -503,11 +526,14 @@ export class ScorerComponent implements OnDestroy {
           if (error?.status === 409 || error?.status === 401 || error?.status === 403) {
             this.leaseReady = false;
             this.leaseMessage = 'Scorer lease expired or access changed.';
-            this.offlineQueueMessage = 'Sync paused. Saved deliveries were kept; reclaim the scorer lease before retrying.';
+            this.offlineQueueMessage =
+              'Sync paused. Saved deliveries were kept; reclaim the scorer lease before retrying.';
           } else if (error?.status === 0 || error?.status >= 500) {
-            this.offlineQueueMessage = 'Sync paused because the server is unavailable. Saved deliveries remain on this device.';
+            this.offlineQueueMessage =
+              'Sync paused because the server is unavailable. Saved deliveries remain on this device.';
           } else {
-            this.offlineQueueMessage = 'A saved delivery was rejected. Queue is paused and retained for manual review.';
+            this.offlineQueueMessage =
+              'A saved delivery was rejected. Queue is paused and retained for manual review.';
           }
         },
       });
