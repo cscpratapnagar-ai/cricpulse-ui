@@ -1019,7 +1019,7 @@ describe('BroadcastOverlayComponent browser runtime', () => {
     expect(component.innings[0].score.runs).toBe(20);
   });
 
-  it('unsubscribes the previous local authoritative feed on innings change and destroy', () => {
+  it('keeps one authoritative watcher per innings and releases it on innings change and destroy', () => {
     spyOnProperty(navigator, 'onLine', 'get').and.returnValue(true);
     const firstFeed = new Subject<LiveScore>();
     const secondFeed = new Subject<LiveScore>();
@@ -1039,11 +1039,15 @@ describe('BroadcastOverlayComponent browser runtime', () => {
       });
 
     acceptMessage('innings-1');
+    fixture.detectChanges();
     expect(liveScore.watch).toHaveBeenCalledWith('innings-1');
+    expect(liveScore.watch).toHaveBeenCalledTimes(1);
     expect(firstFinalized).toBe(0);
 
     acceptMessage('innings-2');
+    fixture.detectChanges();
     expect(liveScore.watch).toHaveBeenCalledWith('innings-2');
+    expect(liveScore.watch).toHaveBeenCalledTimes(2);
     expect(firstFinalized).toBe(1);
     expect(secondFinalized).toBe(0);
 
