@@ -749,7 +749,9 @@
   background: var(--cp-accent-soft);
 }
 @media (max-width: 560px) {
-  .correction-panel { padding: 18px; }
+  .correction-panel {
+    padding: 18px;
+  }
   .correction-panel-head,
   .form-heading,
   .history-heading,
@@ -758,8 +760,16 @@
     flex-direction: column;
   }
   .form-grid,
-  .history-change { grid-template-columns: 1fr; }
-  .correction-form { padding: 15px; }
-  .correction-form-actions { flex-direction: column-reverse; }
-  .correction-form-actions button { width: 100%; }
+  .history-change {
+    grid-template-columns: 1fr;
+  }
+  .correction-form {
+    padding: 15px;
+  }
+  .correction-form-actions {
+    flex-direction: column-reverse;
+  }
+  .correction-form-actions button {
+    width: 100%;
+  }
 }
