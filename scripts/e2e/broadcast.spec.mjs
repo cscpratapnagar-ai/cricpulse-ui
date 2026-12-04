@@ -251,7 +251,6 @@ test('OBS auto overlay preserves event order through reconnect, replay and innin
   let activeSubscription;
   let connectionCount = 0;
   let subscriptionCount = 0;
-  let socketCloseCount = 0;
 
   const secondInningsScore = {
     ...score,
@@ -286,10 +285,12 @@ test('OBS auto overlay preserves event order through reconnect, replay and innin
   await page.route('**/api/public/matches/match-e2e/broadcast-state', (route) =>
     route.fulfill({ json: broadcastState }),
   );
+  await page.route('**/api/public/matches/match-e2e/sponsors**', (route) =>
+    route.fulfill({ json: [] }),
+  );
   await page.route('**/api/public/innings/innings-e2e-2', (route) =>
     route.fulfill({ json: secondInningsScore }),
   );
-  page.on('websocket', (socket) => socket.on('close', () => socketCloseCount++));
   await page.routeWebSocket(/^ws:\/\/127\.0\.0\.1:4200\/ws(?:\?.*)?$/, (socket) => {
     activeSocket = socket;
     socket.onMessage((message) => {
@@ -347,9 +348,7 @@ test('OBS auto overlay preserves event order through reconnect, replay and innin
 
   const firstConnectionCount = connectionCount;
   const firstSubscriptionCount = subscriptionCount;
-  await page.context().setOffline(true);
-  await expect.poll(() => socketCloseCount, { timeout: 10_000 }).toBeGreaterThan(0);
-  await page.context().setOffline(false);
+  activeSocket.close();
   await expect
     .poll(
       () =>
