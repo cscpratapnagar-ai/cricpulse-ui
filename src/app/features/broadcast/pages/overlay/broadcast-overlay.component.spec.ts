@@ -858,6 +858,105 @@ describe('BroadcastOverlayComponent browser runtime', () => {
     expect(component.innings[0].score.runs).toBe(21);
   });
 
+  it('does not switch back to an earlier innings when the local relay replays buffered frames', () => {
+    spyOnProperty(navigator, 'onLine', 'get').and.returnValue(false);
+    mode = 'sponsor';
+    const component = createOverlay();
+    const acceptMessage = (inningsNumber: number, inningsId: string, runs: number) =>
+      (component as any).acceptLocalScoreMessage({
+        source: 'cricpulse-scorer',
+        matchId: 'match-1',
+        match: { id: 'match-1', currentInningsId: inningsId },
+        score: {
+          ...score,
+          inningsId,
+          inningsNumber,
+          runs,
+          eventVersion: 100 + inningsNumber,
+        },
+      });
+
+    acceptMessage(1, 'innings-1', 12);
+    acceptMessage(2, 'innings-2', 25);
+    acceptMessage(1, 'innings-1', 99);
+
+    expect(component.innings[0].score.inningsId).toBe('innings-2');
+    expect(component.innings[0].score.runs).toBe(25);
+    expect((component as any).currentInningsId).toBe('innings-2');
+    expect((component as any).localScoreStreamInningsNumber).toBe(2);
+  });
+
+  it('ignores local relay frames whose score or match metadata belongs to another match', () => {
+    mode = 'sponsor';
+    const component = createOverlay();
+
+    (component as any).acceptLocalScoreMessage({
+      source: 'cricpulse-scorer',
+      matchId: 'match-1',
+      score: { ...score, matchId: 'other-match', runs: 88 },
+    });
+    (component as any).acceptLocalScoreMessage({
+      source: 'cricpulse-scorer',
+      matchId: 'match-1',
+      match: { id: 'other-match' },
+      score: { ...score, runs: 77 },
+    });
+
+    expect(component.innings).toEqual([]);
+    expect(component.match).toBeNull();
+  });
+
+  it('keeps a newer local innings when the REST broadcast poll is behind', () => {
+    spyOnProperty(navigator, 'onLine', 'get').and.returnValue(false);
+    mode = 'sponsor';
+    const component = createOverlay();
+    (component as any).acceptLocalScoreMessage({
+      source: 'cricpulse-scorer',
+      matchId: 'match-1',
+      match: {
+        id: 'match-1',
+        name: 'Final Match',
+        status: 'LIVE',
+        currentInningsId: 'innings-2',
+      },
+      score: { ...score, inningsId: 'innings-2', inningsNumber: 2, runs: 31 },
+    });
+
+    http.get.and.returnValue(
+      of({
+        match: {
+          id: 'match-1',
+          name: 'Final Match',
+          status: 'LIVE',
+          currentInningsId: 'innings-1',
+        },
+        innings: [{ score: { ...score, inningsId: 'innings-1', inningsNumber: 1, runs: 12 } }],
+      }) as never,
+    );
+    (component as any).refreshBroadcastState();
+
+    expect(component.match?.currentInningsId).toBe('innings-2');
+    expect(component.innings[0].score.inningsId).toBe('innings-2');
+    expect(component.innings[0].score.runs).toBe(31);
+    expect(component.broadcastHealth).toBe('LOCAL');
+  });
+
+  it('rejects a second unversioned local relay snapshot when no sequence proves it is newer', () => {
+    mode = 'sponsor';
+    const component = createOverlay();
+    const acceptMessage = (runs: number) =>
+      (component as any).acceptLocalScoreMessage({
+        source: 'cricpulse-scorer',
+        matchId: 'match-1',
+        score: { ...score, eventVersion: undefined, sequenceNo: undefined, runs },
+      });
+
+    acceptMessage(20);
+    acceptMessage(99);
+
+    expect(component.innings[0].score.runs).toBe(20);
+  });
+
   it('unsubscribes the previous local authoritative feed on innings change and destroy', () => {
     spyOnProperty(navigator, 'onLine', 'get').and.returnValue(true);
     const firstFeed = new Subject<LiveScore>();
