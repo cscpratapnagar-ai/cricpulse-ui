@@ -533,6 +533,60 @@ describe('BroadcastOverlayComponent browser runtime', () => {
     expect(fixture.nativeElement.querySelector('.moment.four')).toBeNull();
   }));
 
+  it('replays every boundary in delivery order after a multi-ball score reconciliation', fakeAsync(() => {
+    const component = createOverlay();
+    const firstBall = {
+      deliveryId: 'delivery-before-gap',
+      overNumber: 2,
+      ballNumber: 2,
+      strikerId: 'batter-1',
+      nonStrikerId: 'batter-2',
+      bowlerId: 'bowler-1',
+      batRuns: 1,
+      extraRuns: 0,
+      legalDelivery: true,
+      totalRuns: 1,
+    };
+    component.onScore({
+      ...score,
+      eventVersion: 5,
+      recentBalls: [firstBall],
+    });
+    component.onScore({
+      ...score,
+      runs: 23,
+      legalBalls: 11,
+      eventVersion: 8,
+      recentBalls: [
+        firstBall,
+        {
+          ...firstBall,
+          deliveryId: 'delivery-caught-up-four',
+          ballNumber: 3,
+          batRuns: 4,
+          totalRuns: 4,
+        },
+        {
+          ...firstBall,
+          deliveryId: 'delivery-caught-up-six',
+          ballNumber: 4,
+          batRuns: 6,
+          totalRuns: 6,
+        },
+      ],
+    });
+    flushMicrotasks();
+
+    expect(component.autoEvent?.kind).toBe('FOUR');
+    tick(3000);
+    flushMicrotasks();
+
+    expect(component.autoEvent?.kind).toBe('SIX');
+    tick(3600);
+    flushMicrotasks();
+    expect(component.autoEvent).toBeNull();
+  }));
+
   it('rejects unversioned snapshots after a versioned score', () => {
     const component = createOverlay();
     const state = component as any;
