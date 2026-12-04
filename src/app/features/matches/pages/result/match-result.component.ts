@@ -235,7 +235,6 @@ export class MatchResultComponent {
     this.loadResult();
   }
 
-  // prettier-ignore
   private handleCorrectionError(error: HttpErrorResponse): void {
     this.correctionSaving = false;
     if (error.status === 409) {
