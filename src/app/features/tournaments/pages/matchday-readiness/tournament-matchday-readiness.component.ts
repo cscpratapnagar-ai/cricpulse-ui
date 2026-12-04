@@ -81,7 +81,7 @@ export class TournamentMatchdayReadinessComponent {
         error: (httpError) => {
           this.error =
             httpError?.error?.message ||
-            'Match-day readiness could not be loaded. Check your access and try again.';
+            'Could not load readiness. Check access and try again.';
         },
       });
   }
