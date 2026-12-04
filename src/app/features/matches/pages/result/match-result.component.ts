@@ -133,6 +133,10 @@ export class MatchResultComponent {
 
   openCorrection(): void {
     if (!this.result || this.result.status !== 'COMPLETED') return;
+    if (this.historyLoading || this.historyError) {
+      this.correctionError = 'Correction history must load successfully before a result can be corrected.';
+      return;
+    }
 
     this.correctionError = '';
     this.correctionNotice = '';
@@ -140,9 +144,8 @@ export class MatchResultComponent {
     this.correctedResultText = this.result.resultText;
     this.correctedResultType = this.normalizeResultType(this.result.resultType);
     this.correctedWinnerTeamId = this.result.winningTeamId ?? '';
-    this.correctedMargin = this.correctedResultType === 'WIN'
-      ? Math.max(1, this.latestResultMargin() ?? 1)
-      : 0;
+    this.correctedMargin =
+      this.correctedResultType === 'WIN' ? Math.max(1, this.latestResultMargin() ?? 1) : 0;
     this.correctionOpen = true;
   }
 
@@ -203,7 +206,9 @@ export class MatchResultComponent {
     this.correctionSaving = true;
     this.correctionError = '';
     this.correctionNotice = '';
-    this.http.patch<unknown>(`${API_BASE_URL}/matches/${this.matchId}/result`, payload).subscribe({
+    this.http
+      .patch<unknown>(`${API_BASE_URL}/matches/${this.matchId}/result`, payload)
+      .subscribe({
       next: () => {
         this.correctionSaving = false;
         this.correctionOpen = false;
@@ -213,7 +218,8 @@ export class MatchResultComponent {
       error: (error: { status?: number; error?: { detail?: string; message?: string } }) => {
         this.correctionSaving = false;
         if (error.status === 409) {
-          this.correctionError = 'This result was changed by someone else. The latest result and history have been reloaded; review them before trying again.';
+          this.correctionError =
+            'This result was changed by someone else. The latest result and history have been reloaded; review them before trying again.';
           this.loadResult();
           return;
         }
@@ -232,7 +238,12 @@ export class MatchResultComponent {
   normalizeResultType(value: string): CorrectableResultType {
     const normalized = value.toUpperCase();
     if (normalized.startsWith('WIN')) return 'WIN';
-    if (normalized === 'TIE' || normalized === 'DRAW' || normalized === 'NO_RESULT' || normalized === 'ABANDONED') {
+    if (
+      normalized === 'TIE' ||
+      normalized === 'DRAW' ||
+      normalized === 'NO_RESULT' ||
+      normalized === 'ABANDONED'
+    ) {
       return normalized;
     }
     return 'WIN';
@@ -260,7 +271,9 @@ export class MatchResultComponent {
   private latestResultMargin(): number | null {
     if (!this.correctionHistory.length) return null;
     try {
-      const snapshot = JSON.parse(this.correctionHistory[0].correctedResult) as CorrectionSnapshot;
+      const snapshot = JSON.parse(
+        this.correctionHistory[0].correctedResult,
+      ) as CorrectionSnapshot;
       return typeof snapshot.resultMargin === 'number' ? snapshot.resultMargin : null;
     } catch {
       return null;
