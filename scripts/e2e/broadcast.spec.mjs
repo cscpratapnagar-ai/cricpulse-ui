@@ -246,6 +246,7 @@ test('OBS auto overlay preserves event order through reconnect, replay and innin
     match,
     innings: [{ score, battingTeamId: 'team-a', bowlingTeamId: 'team-b' }],
   };
+  let authoritativeScore = score;
   let activeSocket;
   let activeSubscription;
   let connectionCount = 0;
@@ -278,6 +279,10 @@ test('OBS auto overlay preserves event order through reconnect, replay and innin
     });
   });
   await stubPublicMatchApi(page);
+  await page.unroute('**/api/public/innings/innings-e2e');
+  await page.route('**/api/public/innings/innings-e2e', (route) =>
+    route.fulfill({ json: authoritativeScore }),
+  );
   await page.route('**/api/public/matches/match-e2e/broadcast-state', (route) =>
     route.fulfill({ json: broadcastState }),
   );
@@ -385,10 +390,11 @@ test('OBS auto overlay preserves event order through reconnect, replay and innin
     ...fourScore,
     runs: 52,
     legalBalls: 26,
-    eventVersion: 26,
+    eventVersion: 27,
     recentBalls: [fourBall, sixBall],
   };
-  sendPublicScore(activeSocket, activeSubscription, 'six-26', sixScore);
+  authoritativeScore = sixScore;
+  sendPublicScore(activeSocket, activeSubscription, 'six-27', sixScore);
   await expect(momentTitle).toHaveText('SIX', { timeout: 8000 });
 
   await page.evaluate((replayedScore) => {
@@ -400,7 +406,7 @@ test('OBS auto overlay preserves event order through reconnect, replay and innin
       match: { id: 'match-e2e', currentInningsId: 'innings-e2e' },
     });
     channel.close();
-  }, { ...sixScore, eventVersion: 27 });
+  }, { ...sixScore, eventVersion: 28 });
 
   const wicketBall = {
     ...fourBall,
@@ -414,7 +420,7 @@ test('OBS auto overlay preserves event order through reconnect, replay and innin
     ...sixScore,
     wickets: 2,
     legalBalls: 27,
-    eventVersion: 28,
+    eventVersion: 29,
     recentBalls: [fourBall, sixBall, wicketBall],
   };
   await page.evaluate((nextScore) => {
