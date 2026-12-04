@@ -1,0 +1,80 @@
+name: Frontend PR Fast CI
+
+on:
+  pull_request:
+    branches:
+      - main
+      - develop
+    types:
+      - opened
+      - synchronize
+      - reopened
+      - ready_for_review
+  push:
+    branches:
+      - main
+      - develop
+
+permissions:
+  contents: read
+
+concurrency:
+  group: frontend-fast-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  unit-and-contract:
+    name: Angular unit tests and UI contracts
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22.22.3'
+          cache: npm
+      - name: Install dependencies from lockfile
+        run: npm ci --no-audit --no-fund
+      - name: Audit CI security and reproducibility policy
+        run: npm run ci:policy:audit
+      - name: Verify formatting
+        run: npm run format:check
+      - name: Verify TypeScript
+        run: npm run typecheck
+      - name: Audit canonical component structure
+        run: npm run component:audit
+      - name: Audit route integrity
+        run: npm run route:audit
+      - name: Audit critical test inventory
+        run: npm run test:inventory
+      - name: Audit security and API boundaries
+        run: npm run security:audit
+      - name: Audit feature integration boundaries
+        run: npm run feature:audit
+      - name: Execute Angular unit tests
+        run: npm run test
+      - name: Audit legacy compatibility shims
+        run: npm run legacy:audit
+
+  production-build:
+    name: Angular production build and container contract
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22.22.3'
+          cache: npm
+      - name: Install dependencies from lockfile
+        run: npm ci --no-audit --no-fund
+      - name: Verify Angular production build
+        run: npm run build -- --configuration production
+      - name: Build production container
+        run: docker build --tag cricpulse-ui:ci .
