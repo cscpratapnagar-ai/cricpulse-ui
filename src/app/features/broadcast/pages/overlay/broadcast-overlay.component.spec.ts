@@ -576,6 +576,38 @@ describe('BroadcastOverlayComponent browser runtime', () => {
     expect(replay.eventKey).toBe(first.eventKey);
   });
 
+  it('keeps a single-ball event identity stable across feed revisions', () => {
+    const component = createOverlay();
+    const state = component as any;
+    const delivery = {
+      deliveryId: 'delivery-stable',
+      overNumber: 2,
+      ballNumber: 3,
+      strikerId: 'batter-1',
+      nonStrikerId: 'batter-2',
+      bowlerId: 'bowler-1',
+      batRuns: 4,
+      extraRuns: 0,
+      legalDelivery: true,
+      totalRuns: 4,
+    };
+    const previous = { ...score, eventVersion: 8, recentBalls: [] };
+    const firstScore = {
+      ...score,
+      runs: 46,
+      legalBalls: 15,
+      eventVersion: 9,
+      recentBalls: [delivery],
+    };
+    const replayScore = { ...firstScore, eventVersion: 10 };
+
+    const first = state.detectEvent(firstScore, previous);
+    const replay = state.detectEvent(replayScore, firstScore);
+
+    expect(first.eventKey).toBe('innings-1:delivery-stable:FOUR');
+    expect(replay.eventKey).toBe(first.eventKey);
+  });
+
   it('replays every boundary in delivery order after a multi-ball score reconciliation', fakeAsync(() => {
     const component = createOverlay();
     const firstBall = {
