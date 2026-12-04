@@ -890,6 +890,31 @@ describe('BroadcastOverlayComponent browser runtime', () => {
     expect(secondFinalized).toBe(1);
   });
 
+
+  it('falls back to safe overlay defaults for unsupported URL query values', () => {
+    mode = 'unexpected-mode';
+    queryValues = { theme: 'javascript:alert(1)', event: 'UNRECOGNIZED_EVENT' };
+
+    const component = createOverlay();
+
+    expect(component.mode).toBe('strip');
+    expect(component.theme).toBe('lime');
+    expect(component.eventKind).toBe('FOUR');
+    expect(fixture.nativeElement.querySelector('.legacy-strip')).not.toBeNull();
+    expect(http.get).toHaveBeenCalled();
+  });
+
+  it('preserves supported overlay URL configuration values', () => {
+    mode = 'event';
+    queryValues = { theme: 'purple', event: 'WICKET' };
+
+    const component = createOverlay();
+
+    expect(component.mode).toBe('event');
+    expect(component.theme).toBe('purple');
+    expect(component.eventKind).toBe('WICKET');
+  });
+
   it('removes the OBS transparency class when the overlay is destroyed', () => {
     createOverlay();
     expect(document.documentElement.classList.contains('cricpulse-overlay-mode')).toBeTrue();
