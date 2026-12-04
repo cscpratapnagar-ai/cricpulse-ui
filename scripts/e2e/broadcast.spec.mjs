@@ -238,6 +238,7 @@ test('public and OBS viewers reject duplicate and stale scores', async ({ browse
   await Promise.all(contexts.map((context) => context.close()));
 });
 
+// prettier-ignore
 test('OBS auto overlay preserves event order through reconnect, replay and innings change', async ({
   page,
 }) => {
