@@ -72,9 +72,7 @@ describe('TournamentMatchdayReadinessComponent', () => {
     expect(component.primaryRoute(fixture)).toEqual(['/matches', 'm-1', 'playing-xi']);
     expect(component.primaryLabel(fixture)).toBe('Complete Playing XI');
     expect(
-      component.primaryRoute(
-        state({ fixture: { ...state().fixture, scheduledAt: null } }),
-      ),
+      component.primaryRoute(state({ fixture: { ...state().fixture, scheduledAt: null } })),
     ).toEqual(['/tournaments', 't-1', 'schedule']);
     expect(component.primaryRoute(state({ toss: { recorded: false } }))).toEqual([
       '/matches',
