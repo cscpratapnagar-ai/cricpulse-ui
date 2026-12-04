@@ -367,7 +367,7 @@ test('OBS auto overlay preserves event order through reconnect, replay and innin
     const sockets = globalThis.__testWebSockets || [];
     const socket = [...sockets]
       .reverse()
-      .find((candidate) => candidate.url.includes('/ws') && candidate.readyState === WebSocket.OPEN);
+      .find((candidate) => candidate.url.includes(':4200') && candidate.readyState === 1);
     if (!socket) throw new Error('No active public scoring WebSocket was found');
     socket.close(4000, 'simulate a dropped broadcast connection');
   });
