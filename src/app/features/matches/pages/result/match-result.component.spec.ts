@@ -218,6 +218,7 @@ describe('MatchResultComponent', () => {
   });
 
   it('normalizes detailed win result labels to the correction API result type', () => {
+    createComponent();
     expect(component.normalizeResultType('WIN_BY_RUNS')).toBe('WIN');
     expect(component.normalizeResultType('WIN_BY_WICKETS')).toBe('WIN');
     expect(component.normalizeResultType('TIE')).toBe('TIE');
@@ -226,6 +227,7 @@ describe('MatchResultComponent', () => {
   });
 
   it('accepts only result types supported by the correction endpoint', () => {
+    createComponent();
     expect(component.isCorrectableResultType('WIN')).toBeTrue();
     expect(component.isCorrectableResultType('DRAW')).toBeTrue();
     expect(component.isCorrectableResultType('SUPER_OVER')).toBeFalse();
@@ -233,6 +235,7 @@ describe('MatchResultComponent', () => {
   });
 
   it('renders readable summaries from persisted audit snapshots', () => {
+    createComponent();
     expect(
       component.snapshotSummary('{"resultType":"WIN","resultText":"Falcons won by 24 runs"}'),
     ).toBe('WIN · Falcons won by 24 runs');
@@ -240,10 +243,12 @@ describe('MatchResultComponent', () => {
   });
 
   it('formats invalid audit dates without throwing', () => {
+    createComponent();
     expect(component.historyDate('not-a-date')).toBe('not-a-date');
   });
 
   it('keeps overs formatting consistent with the scorecard', () => {
+    createComponent();
     expect(component.overs(47)).toBe('7.5');
     expect(component.overs(48)).toBe('8.0');
   });
