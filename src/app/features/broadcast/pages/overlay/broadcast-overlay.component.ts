@@ -671,9 +671,7 @@ export class BroadcastOverlayComponent implements OnDestroy {
 
   private createArbitratedScoreStream(inningsId: string) {
     return merge(
-      this.liveScore.watch(inningsId).pipe(
-        map((score) => ({ score, source: 'SERVER' as const })),
-      ),
+      this.liveScore.watch(inningsId).pipe(map((score) => ({ score, source: 'SERVER' as const }))),
       this.localScore$.pipe(
         filter((score): score is LiveScore => !!score && score.inningsId === inningsId),
         map((score) => ({ score, source: 'LOCAL' as const })),
