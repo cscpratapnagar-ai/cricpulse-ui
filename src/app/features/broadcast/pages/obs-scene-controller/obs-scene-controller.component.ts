@@ -777,6 +777,7 @@ export class ObsSceneControllerComponent implements OnDestroy {
   }
 
   private recordScoringEvents(score: ObsAutomationScore, events: AutomationEvent[]): void {
+    const overs = `${Math.floor(score.legalBalls / 6)}.${score.legalBalls % 6}`;
     const revision =
       score.eventId ||
       String(
@@ -793,7 +794,7 @@ export class ObsSceneControllerComponent implements OnDestroy {
         id,
         kind: 'SCORING',
         title: rule?.label || event.replaceAll('_', ' '),
-        detail: `Score ${score.runs}/${score.wickets} · ${Math.floor(score.legalBalls / 6)}.${score.legalBalls % 6} overs`,
+        detail: `Score ${score.runs}/${score.wickets} · ${overs} overs`,
         occurredAt: new Date(),
       });
     }
