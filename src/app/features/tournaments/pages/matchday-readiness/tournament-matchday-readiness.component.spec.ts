@@ -81,6 +81,19 @@ describe('TournamentMatchdayReadinessComponent', () => {
     ]);
   });
 
+  it('does not treat permission-limited XI or toss data as pending setup', () => {
+    const component = createComponent();
+    const xiUnavailable = state({ playingXi: null });
+    const tossUnavailable = state({ toss: null });
+
+    expect(component.checklist(xiUnavailable)[1].available).toBeFalse();
+    expect(component.primaryRoute(xiUnavailable)).toEqual(['/tournaments', 't-1']);
+    expect(component.primaryLabel(xiUnavailable)).toBe('Ask team manager to confirm XI');
+    expect(component.checklist(tossUnavailable)[2].available).toBeFalse();
+    expect(component.primaryRoute(tossUnavailable)).toEqual(['/tournaments', 't-1']);
+    expect(component.primaryLabel(tossUnavailable)).toBe('Review toss access');
+  });
+
   it('routes live and completed fixtures to scoring and results', () => {
     const component = createComponent();
 
