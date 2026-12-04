@@ -9,7 +9,8 @@
       </p>
     </div>
     <div class="top-actions">
-      <span class="live-pill"><i></i> LIVE</span><a routerLink="/matches" class="back">Matches</a>
+      <span class="live-pill"><i></i> LIVE</span>
+      <a routerLink="/matches" class="back">Matches</a>
     </div>
   </header>
 
@@ -60,8 +61,12 @@
         }
       </div>
       <div class="match-state">
-        <span>SCORING SESSION</span><strong>{{ currentOverLabel }}</strong
-        ><small>{{ message || 'Ready for next delivery' }}</small>
+        <span>SCORING SESSION</span>
+        <strong>{{ currentOverLabel }}</strong>
+        <small>{{ message || 'Ready for next delivery' }}</small>
+        <small class="lease-state" [class.lease-ready]="leaseReady">
+          {{ leaseReady ? '●' : '○' }} {{ leaseMessage }}
+        </small>
       </div>
     </section>
     <section class="workspace">
@@ -76,20 +81,20 @@
           </div>
           <div class="run-grid">
             @for (run of runs; track run) {
-              <button class="run" (click)="record(run)">{{ run }}</button>
+              <button class="run" (click)="record(run)" [disabled]="!leaseReady">{{ run }}</button>
             }
           </div>
           <div class="extra-grid">
-            <button (click)="extra('WIDE')">WIDE</button
-            ><button (click)="extra('NO_BALL')">NO BALL</button
-            ><button (click)="extra('BYE')">BYE</button
-            ><button (click)="extra('LEG_BYE')">LEG BYE</button
-            ><button class="wicket" (click)="wicket()">WICKET</button
-            ><button class="undo" (click)="undo()">UNDO</button>
+            <button (click)="extra('WIDE')" [disabled]="!leaseReady">WIDE</button>
+            <button (click)="extra('NO_BALL')" [disabled]="!leaseReady">NO BALL</button>
+            <button (click)="extra('BYE')" [disabled]="!leaseReady">BYE</button>
+            <button (click)="extra('LEG_BYE')" [disabled]="!leaseReady">LEG BYE</button>
+            <button class="wicket" (click)="wicket()" [disabled]="!leaseReady">WICKET</button>
+            <button class="undo" (click)="undo()" [disabled]="!leaseReady">UNDO</button>
           </div>
           <div class="hint">
-            Tap a scoring action once. Every delivery is persisted by the scoring engine and
-            broadcast to live viewers.
+            Scoring actions are enabled only while this device holds the server-issued scorer lease.
+            Delivery commands retain their id when a request must be retried.
           </div>
         </article>
         <article class="card players-card">
@@ -106,12 +111,14 @@
               placeholder="Select striker"
               [options]="battingOptions"
               [(value)]="strikerId"
-            /><app-select-field
+            />
+            <app-select-field
               label="Non-striker"
               placeholder="Select non-striker"
               [options]="battingOptions"
               [(value)]="nonStrikerId"
-            /><app-select-field
+            />
+            <app-select-field
               label="Bowler"
               placeholder="Select bowler"
               [options]="bowlingOptions"
@@ -133,8 +140,9 @@
               <span
                 [class.boundary]="ball === '4' || ball === '6'"
                 [class.extra]="ball === 'Wd' || ball === 'Nb'"
-                >{{ ball }}</span
               >
+                {{ ball }}
+              </span>
             }
             @if (!overBalls.length) {
               <small>Awaiting first delivery</small>
@@ -149,8 +157,8 @@
             </div>
           </div>
           <div class="partnership">
-            <strong>{{ partnershipRuns }}</strong
-            ><span>{{ partnershipBalls }} balls</span>
+            <strong>{{ partnershipRuns }}</strong>
+            <span>{{ partnershipBalls }} balls</span>
           </div>
         </article>
         <article class="card mini-card action-card">
