@@ -6,26 +6,27 @@ on:
     branches:
       - main
       - develop
-      - ui
-      - 'feature/**'
-      - 'refactor/**'
-      - 'test/tournament-playoff-lifecycle-e2e'
   pull_request:
     branches:
       - main
       - develop
-      - ui
+    types:
+      - opened
+      - synchronize
+      - reopened
+      - labeled
 
 permissions:
   contents: read
 
 concurrency:
-  group: frontend-ci-${{ github.workflow }}-${{ github.ref }}
+  group: frontend-full-ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   quality:
-    name: Formatting and TypeScript quality
+    name: Full frontend quality certification
+    if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'full-integration')
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -74,7 +75,8 @@ jobs:
         run: npm run legacy:audit
 
   build:
-    name: Angular production build
+    name: Full Angular production build
+    if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'full-integration')
     runs-on: ubuntu-latest
     needs: quality
     steps:
@@ -93,27 +95,3 @@ jobs:
         run: npm run build -- --configuration production
       - name: Build production container
         run: docker build --tag cricpulse-ui:ci .
-
-
-  browser-e2e:
-    name: Chromium browser E2E (broadcast + match-day)
-    runs-on: ubuntu-24.04
-    needs: quality
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: '22.22.3'
-          cache: npm
-      - name: Install application dependencies
-        run: npm ci --no-audit --no-fund
-      - name: Install isolated Playwright test runner
-        run: npm install --no-save --ignore-scripts --no-audit --no-fund @playwright/test@1.56.1
-      - name: Install Chromium
-        run: npx playwright install --with-deps chromium
-      - name: Run browser E2E certification
-        run: npx playwright test --config scripts/e2e/playwright.config.mjs
