@@ -113,15 +113,15 @@ test('match-day board loads one aggregate API snapshot and renders readiness dat
   await expect(page.locator('.summary-card').nth(3)).toContainText('1');
 
   await expect(page.locator('.fixture-card')).toHaveCount(4);
-  await expect(page.locator('.fixture-card').filter({ hasText: 'Falcons vs Titans' })).toContainText(
-    '11/11',
-  );
-  await expect(page.locator('.fixture-card').filter({ hasText: 'Falcons vs Titans' })).toContainText(
-    '2',
-  );
-  await expect(page.locator('.fixture-card').filter({ hasText: 'Falcons vs Titans' })).toContainText(
-    'Package active for this tournament',
-  );
+  await expect(
+    page.locator('.fixture-card').filter({ hasText: 'Falcons vs Titans' }),
+  ).toContainText('11/11');
+  await expect(
+    page.locator('.fixture-card').filter({ hasText: 'Falcons vs Titans' }),
+  ).toContainText('2');
+  await expect(
+    page.locator('.fixture-card').filter({ hasText: 'Falcons vs Titans' }),
+  ).toContainText('Package active for this tournament');
 
   expect(readinessRequests).toHaveLength(1);
   expect(readinessRequests[0].method()).toBe('GET');
@@ -135,9 +135,10 @@ test('filters fixtures locally and points primary actions to the correct routes'
   await page.getByRole('button', { name: 'Needs attention' }).click();
   await expect(page.locator('.fixture-card')).toHaveCount(1);
   await expect(page.locator('.fixture-card')).toContainText('Royals');
-  await expect(
-    page.locator('.fixture-card .primary-button').first(),
-  ).toHaveAttribute('href', `/matches/${attentionFixture.matchId}/playing-xi`);
+  await expect(page.locator('.fixture-card .primary-button').first()).toHaveAttribute(
+    'href',
+    `/matches/${attentionFixture.matchId}/playing-xi`,
+  );
 
   await page.getByRole('button', { name: 'Ready', exact: true }).click();
   await expect(page.locator('.fixture-card')).toHaveCount(1);
