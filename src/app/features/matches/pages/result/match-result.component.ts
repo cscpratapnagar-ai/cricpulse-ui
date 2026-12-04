@@ -217,6 +217,7 @@ export class MatchResultComponent {
     };
   }
 
+  // prettier-ignore
   private sendCorrection(payload: CorrectionPayload): void {
     this.correctionSaving = true;
     this.correctionError = '';
