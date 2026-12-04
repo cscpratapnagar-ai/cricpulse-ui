@@ -171,6 +171,8 @@ export class BroadcastOverlayComponent implements OnDestroy {
   private previousInningsId: string | null = null;
   private autoTimer: ReturnType<typeof setTimeout> | undefined;
   private readonly pendingAutoEvents: AutoEvent[] = [];
+  /** Remember displayed and queued event identities across feed reconnects. */
+  private readonly seenAutoEventKeys = new Set<string>();
   private autoEventActive = false;
   private refreshTimer: ReturnType<typeof setInterval> | undefined;
   private refreshInFlight = false;
@@ -759,15 +761,17 @@ export class BroadcastOverlayComponent implements OnDestroy {
   }
 
   private enqueueAutoEvents(events: AutoEvent[]): void {
-    const known = new Set([
-      ...(this.autoEvent?.eventKey ? [this.autoEvent.eventKey] : []),
-      ...this.pendingAutoEvents.map((event) => event.eventKey || event.kind + ':' + event.version),
-    ]);
     for (const event of events) {
-      const key = event.eventKey || event.kind + ':' + event.version;
-      if (known.has(key)) continue;
-      known.add(key);
-      this.pendingAutoEvents.push(event);
+      const key = event.eventKey || this.currentInningsId + ':' + event.kind + ':' + event.version;
+      if (this.seenAutoEventKeys.has(key)) continue;
+      this.seenAutoEventKeys.add(key);
+      this.pendingAutoEvents.push({ ...event, eventKey: key });
+    }
+    // Bound memory for long-running broadcasts without weakening reconnect protection.
+    while (this.seenAutoEventKeys.size > 1000) {
+      const oldest = this.seenAutoEventKeys.values().next().value;
+      if (oldest === undefined) break;
+      this.seenAutoEventKeys.delete(oldest);
     }
     if (this.pendingAutoEvents.length > 12) {
       this.pendingAutoEvents.splice(0, this.pendingAutoEvents.length - 12);
@@ -818,7 +822,7 @@ export class BroadcastOverlayComponent implements OnDestroy {
 
   private eventsForDelivery(ball: LiveRecentBall, score: LiveScore): AutoEvent[] {
     const version = score.eventVersion ?? score.sequenceNo ?? Date.now();
-    const eventKey =
+    const deliveryKey =
       ball.deliveryId || score.inningsId + ':' + ball.overNumber + ':' + ball.ballNumber;
     const events: AutoEvent[] = [];
     if (ball.wicketType) {
@@ -828,10 +832,17 @@ export class BroadcastOverlayComponent implements OnDestroy {
         detail: ball.wicketType.replaceAll('_', ' '),
         mark: 'W',
         version,
-        eventKey,
+        eventKey: score.inningsId + ':' + deliveryKey + ':WICKET',
       });
     } else if (ball.totalRuns === 6 && ball.legalDelivery) {
-      events.push({ kind: 'SIX', title: 'SIX', detail: 'MAXIMUM', mark: '6', version, eventKey });
+      events.push({
+        kind: 'SIX',
+        title: 'SIX',
+        detail: 'MAXIMUM',
+        mark: '6',
+        version,
+        eventKey: score.inningsId + ':' + deliveryKey + ':SIX',
+      });
     } else if (ball.totalRuns === 4 && ball.legalDelivery) {
       events.push({
         kind: 'FOUR',
@@ -839,7 +850,7 @@ export class BroadcastOverlayComponent implements OnDestroy {
         detail: 'BOUNDARY',
         mark: '4',
         version,
-        eventKey,
+        eventKey: score.inningsId + ':' + deliveryKey + ':FOUR',
       });
     }
     if (ball.legalDelivery && ball.ballNumber === 6) {
@@ -849,7 +860,7 @@ export class BroadcastOverlayComponent implements OnDestroy {
         detail: ball.overNumber + '.0 OVERS',
         mark: 'OV',
         version,
-        eventKey: eventKey + ':over',
+        eventKey: score.inningsId + ':' + deliveryKey + ':OVER_COMPLETE',
       });
     }
     return events;
@@ -1043,12 +1054,14 @@ export class BroadcastOverlayComponent implements OnDestroy {
     mark: string,
     score: LiveScore,
   ): AutoEvent {
+    const version = score.eventVersion ?? score.sequenceNo ?? Date.now();
     return {
       kind,
       title,
       detail,
       mark,
-      version: score.eventVersion ?? score.sequenceNo ?? Date.now(),
+      version,
+      eventKey: score.inningsId + ':' + kind + ':' + version,
     };
   }
 
