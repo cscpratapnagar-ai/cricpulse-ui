@@ -647,37 +647,47 @@ describe('BroadcastOverlayComponent browser runtime', () => {
     expect(component.broadcastHealth).toBe('LIVE');
   });
 
-  it('restarts exactly one local authoritative watcher after reconnecting', () => {
+  it('keeps one authoritative subscription across reconnect and arbitrates server/local revisions', () => {
     const online = spyOnProperty(navigator, 'onLine', 'get').and.returnValue(true);
-    const feeds: Subject<LiveScore>[] = [];
-    let finalized = 0;
-    liveScore.watch.and.callFake(() => {
-      const feed = new Subject<LiveScore>();
-      feeds.push(feed);
-      return feed.pipe(finalize(() => finalized++));
-    });
-    mode = 'sponsor';
+    const feed = new Subject<LiveScore>();
+    let finalized = false;
+    liveScore.watch.and.returnValue(feed.pipe(finalize(() => (finalized = true))));
     const component = createOverlay();
+    expect(liveScore.watch).toHaveBeenCalledTimes(1);
+
+    feed.next({ ...score, eventVersion: 10, runs: 50 });
+    expect((component as any).previousScore.runs).toBe(50);
+
     (component as any).acceptLocalScoreMessage({
       source: 'cricpulse-scorer',
       matchId: 'match-1',
-      score: { ...score },
+      score: { ...score, eventVersion: 9, runs: 99 },
     });
-    expect(liveScore.watch).toHaveBeenCalledTimes(1);
+    expect((component as any).previousScore.runs).toBe(50);
+
+    (component as any).acceptLocalScoreMessage({
+      source: 'cricpulse-scorer',
+      matchId: 'match-1',
+      score: { ...score, eventVersion: 11, runs: 55 },
+    });
+    expect((component as any).previousScore.runs).toBe(55);
+
+    feed.next({ ...score, eventVersion: 10, runs: 51 });
+    expect((component as any).previousScore.runs).toBe(55);
+
+    // The server wins a same-revision handover without replaying auto events.
+    feed.next({ ...score, eventVersion: 11, runs: 56 });
+    expect((component as any).previousScore.runs).toBe(56);
 
     online.and.returnValue(false);
     window.dispatchEvent(new Event('offline'));
-    expect(finalized).toBe(1);
-
     online.and.returnValue(true);
     window.dispatchEvent(new Event('online'));
     window.dispatchEvent(new Event('online'));
-    expect(liveScore.watch).toHaveBeenCalledTimes(2);
-    expect(finalized).toBe(1);
+    expect(liveScore.watch).toHaveBeenCalledTimes(1);
 
     fixture.destroy();
-    expect(finalized).toBe(2);
-    feeds.forEach((feed) => feed.complete());
+    expect(finalized).toBeTrue();
   });
 
   it('celebrates a batter reaching a half-century with a dedicated graphic', fakeAsync(() => {
@@ -1009,7 +1019,7 @@ describe('BroadcastOverlayComponent browser runtime', () => {
     expect(component.innings[0].score.runs).toBe(20);
   });
 
-  it('unsubscribes the previous local authoritative feed on innings change and destroy', () => {
+  it('keeps one authoritative watcher per innings and releases it on innings change and destroy', () => {
     spyOnProperty(navigator, 'onLine', 'get').and.returnValue(true);
     const firstFeed = new Subject<LiveScore>();
     const secondFeed = new Subject<LiveScore>();
@@ -1029,11 +1039,15 @@ describe('BroadcastOverlayComponent browser runtime', () => {
       });
 
     acceptMessage('innings-1');
+    fixture.detectChanges();
     expect(liveScore.watch).toHaveBeenCalledWith('innings-1');
+    expect(liveScore.watch).toHaveBeenCalledTimes(1);
     expect(firstFinalized).toBe(0);
 
     acceptMessage('innings-2');
+    fixture.detectChanges();
     expect(liveScore.watch).toHaveBeenCalledWith('innings-2');
+    expect(liveScore.watch).toHaveBeenCalledTimes(2);
     expect(firstFinalized).toBe(1);
     expect(secondFinalized).toBe(0);
 
