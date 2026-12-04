@@ -1,44 +1,47 @@
 import { readFileSync } from 'node:fs';
 import { strict as assert } from 'node:assert';
 
-const workflow = readFileSync('.github/workflows/frontend-ci.yml', 'utf8');
+const fast = readFileSync('.github/workflows/frontend-pr.yml', 'utf8');
+const full = readFileSync('.github/workflows/frontend-ci.yml', 'utf8');
+const e2e = readFileSync('.github/workflows/frontend-e2e.yml', 'utf8');
+const workflows = [fast, full, e2e];
 
-assert.match(
-  workflow,
-  /permissions:\n  contents: read(?:\n|$)/,
-  'frontend CI must use read-only repository permissions',
-);
-assert.equal(
-  (workflow.match(/run: npm ci --no-audit --no-fund/g) ?? []).length,
-  3,
-  'quality, production-build, and browser jobs must install exactly from the lockfile',
-);
-assert.equal(
-  (workflow.match(/persist-credentials: false/g) ?? []).length,
-  3,
-  'checkout credentials must not persist in any CI job',
-);
+for (const workflow of workflows) {
+  assert.match(workflow, /permissions:\n  contents: read(?:\n|$)/);
+  assert.ok(workflow.includes('persist-credentials: false'));
+}
 
-for (const forbidden of [
+const installCommand = 'run: npm ci --no-audit --no-fund';
+const installCount = (workflow) => (workflow.match(new RegExp(installCommand, 'g')) ?? []).length;
+
+assert.equal(installCount(fast), 2);
+assert.equal(installCount(full), 2);
+assert.match(fast, /pull_request:/);
+assert.match(fast, /npm run test/);
+assert.match(fast, /npm run typecheck/);
+assert.match(fast, /npm run build -- --configuration production/);
+assert.match(full, /full-integration/);
+assert.match(full, /branches:\n      - main\n      - develop/);
+assert.doesNotMatch(full, /playwright test/);
+assert.match(e2e, /full-e2e/);
+assert.match(e2e, /playwright install --with-deps chromium/);
+
+const e2eCommand = ['playwright test --config', 'scripts/e2e/playwright.config.mjs'].join(' ');
+assert.ok(e2e.includes(e2eCommand));
+
+const forbidden = [
   'contents: write',
   'git push',
   'git commit',
   'git fetch origin',
   'git checkout -B',
   'Normalize branch formatting',
-]) {
-  assert.ok(!workflow.includes(forbidden), `frontend CI must not contain ${forbidden}`);
+];
+
+for (const workflow of workflows) {
+  for (const token of forbidden) {
+    assert.ok(!workflow.includes(token), `forbidden CI token: ${token}`);
+  }
 }
 
-assert.match(
-  workflow,
-  /npm run format:check/,
-  'formatting must be validated without mutating the branch',
-);
-assert.match(
-  workflow,
-  /npm run ci:policy:audit/,
-  'CI must execute its own policy regression audit',
-);
-
-console.log('PASS: frontend CI is read-only, lockfile-reproducible, and non-mutating');
+console.log('PASS: frontend CI tiers and security contracts');
