@@ -11,6 +11,7 @@ interface Tournament {
   format: string;
   overs: number;
 }
+
 interface Fixture {
   matchId: string;
   fixtureNumber: number | null;
@@ -23,6 +24,7 @@ interface Fixture {
   status: string;
   scheduledAt: string | null;
 }
+
 interface PlayingPlayer {
   teamId: string;
   playerId: string;
@@ -31,22 +33,26 @@ interface PlayingPlayer {
   viceCaptain: boolean;
   wicketKeeper: boolean;
 }
+
 interface TossState {
   recorded: boolean;
   tossWinnerTeamId: string | null;
   decision: string | null;
 }
+
 interface MatchStaff {
   userId: string;
   fullName: string;
   role: string;
 }
+
 interface BroadcastAccess {
   permissionGranted: boolean;
   packageActive: boolean;
   allowed: boolean;
   canManageStaff: boolean;
 }
+
 interface FixtureReadiness {
   fixture: Fixture;
   playingXi: PlayingPlayer[] | null;
@@ -54,6 +60,7 @@ interface FixtureReadiness {
   staff: MatchStaff[] | null;
   broadcast: BroadcastAccess | null;
 }
+
 type ReadinessFilter = 'ALL' | 'ATTENTION' | 'READY' | 'LIVE' | 'COMPLETED';
 
 @Component({
@@ -113,6 +120,7 @@ export class TournamentMatchdayReadinessComponent {
       this.refreshing = false;
       return;
     }
+
     const requests = this.fixtures.map((fixture) =>
       forkJoin({
         playingXi: this.http
@@ -127,10 +135,9 @@ export class TournamentMatchdayReadinessComponent {
         broadcast: this.http
           .get<BroadcastAccess>(`${this.api}/matches/${fixture.matchId}/broadcast-access-status`)
           .pipe(catchError(() => of(null))),
-      }).pipe(
-        map((details) => ({ fixture, ...details }) as FixtureReadiness),
-      ),
+      }).pipe(map((details) => ({ fixture, ...details }) as FixtureReadiness)),
     );
+
     forkJoin(requests).subscribe({
       next: (states) => {
         this.matchStates = states;
@@ -182,6 +189,7 @@ export class TournamentMatchdayReadinessComponent {
 
   lineupCounts(state: FixtureReadiness): { teamA: number; teamB: number } {
     if (!state.playingXi) return { teamA: 0, teamB: 0 };
+
     return {
       teamA: state.playingXi.filter((player) => player.teamId === state.fixture.teamAId).length,
       teamB: state.playingXi.filter((player) => player.teamId === state.fixture.teamBId).length,
@@ -190,6 +198,7 @@ export class TournamentMatchdayReadinessComponent {
 
   isReady(state: FixtureReadiness): boolean {
     const counts = this.lineupCounts(state);
+
     return (
       !!state.fixture.scheduledAt &&
       counts.teamA >= 11 &&
@@ -199,34 +208,49 @@ export class TournamentMatchdayReadinessComponent {
     );
   }
 
-  checklist(state: FixtureReadiness): { label: string; complete: boolean; detail: string }[] {
+  checklist(
+    state: FixtureReadiness,
+  ): { label: string; complete: boolean; detail: string }[] {
     const counts = this.lineupCounts(state);
+
     return [
       {
         label: 'Fixture scheduled',
         complete: !!state.fixture.scheduledAt,
-        detail: state.fixture.scheduledAt ? this.scheduledLabel(state.fixture.scheduledAt) : 'Date and time pending',
+        detail: state.fixture.scheduledAt
+          ? this.scheduledLabel(state.fixture.scheduledAt)
+          : 'Date and time pending',
       },
       {
         label: 'Playing XI',
         complete: counts.teamA >= 11 && counts.teamB >= 11,
-        detail: state.playingXi === null
-          ? 'Lineup access unavailable'
-          : `${state.fixture.teamAName} ${counts.teamA}/11 · ${state.fixture.teamBName} ${counts.teamB}/11`,
+        detail:
+          state.playingXi === null
+            ? 'Lineup access unavailable'
+            : `${state.fixture.teamAName} ${counts.teamA}/11 · ${state.fixture.teamBName} ${counts.teamB}/11`,
       },
       {
         label: 'Toss recorded',
         complete: state.toss?.recorded === true,
-        detail: state.toss === null ? 'Toss status unavailable' : state.toss.recorded ? 'Toss details saved' : 'Toss pending',
+        detail:
+          state.toss === null
+            ? 'Toss status unavailable'
+            : state.toss.recorded
+              ? 'Toss details saved'
+              : 'Toss pending',
       },
       {
         label: 'Scorer assigned',
         complete: !!state.staff?.some((person) => person.role === 'SCORER'),
-        detail: state.staff === null
-          ? 'Staff access unavailable'
-          : state.staff.some((person) => person.role === 'SCORER')
-            ? state.staff.filter((person) => person.role === 'SCORER').map((person) => person.fullName).join(', ')
-            : 'No scorer assigned',
+        detail:
+          state.staff === null
+            ? 'Staff access unavailable'
+            : state.staff.some((person) => person.role === 'SCORER')
+              ? state.staff
+                  .filter((person) => person.role === 'SCORER')
+                  .map((person) => person.fullName)
+                  .join(', ')
+              : 'No scorer assigned',
       },
     ];
   }
@@ -251,30 +275,37 @@ export class TournamentMatchdayReadinessComponent {
 
   primaryRoute(state: FixtureReadiness): string[] {
     const fixture = state.fixture;
+
     if (fixture.status === 'LIVE') return ['/matches', fixture.matchId, 'live-scoring'];
     if (fixture.status === 'COMPLETED') return ['/matches', fixture.matchId, 'result'];
+
     const checks = this.checklist(state);
     if (!checks[0].complete) return ['/tournaments', this.id, 'schedule'];
     if (!checks[1].complete) return ['/matches', fixture.matchId, 'playing-xi'];
     if (!checks[2].complete) return ['/matches', fixture.matchId, 'toss'];
     if (!checks[3].complete) return ['/tournaments', this.id];
+
     return ['/matches', fixture.matchId];
   }
 
   primaryLabel(state: FixtureReadiness): string {
     const fixture = state.fixture;
+
     if (fixture.status === 'LIVE') return 'Open live scoring';
     if (fixture.status === 'COMPLETED') return 'View result';
+
     const checks = this.checklist(state);
     if (!checks[0].complete) return 'Schedule fixture';
     if (!checks[1].complete) return 'Complete Playing XI';
     if (!checks[2].complete) return 'Record toss';
     if (!checks[3].complete) return 'Assign match scorer';
+
     return 'Open match overview';
   }
 
   scheduledLabel(value: string | null): string {
     if (!value) return 'Not scheduled';
+
     const date = new Date(value);
     return Number.isNaN(date.getTime())
       ? 'Schedule needs review'
