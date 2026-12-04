@@ -38,6 +38,9 @@ jobs:
         run: npm run ci:policy:audit
       - name: Verify formatting
         run: npm run format:check
+      - name: Print canonical policy audit formatting (temporary)
+        if: always()
+        run: npx --yes prettier@3.5.3 scripts/audit-frontend-ci-policy.mjs
       - name: Verify TypeScript
         run: npm run typecheck
       - name: Audit canonical component structure
