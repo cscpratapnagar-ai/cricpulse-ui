@@ -9,7 +9,8 @@
       </p>
     </div>
     <div class="top-actions">
-      <span class="live-pill"><i></i> LIVE</span><a routerLink="/matches" class="back">Matches</a>
+      <span class="live-pill"><i></i> LIVE</span>
+      <a routerLink="/matches" class="back">Matches</a>
     </div>
   </header>
 
@@ -83,12 +84,12 @@
             }
           </div>
           <div class="extra-grid">
-            <button (click)="extra('WIDE')" [disabled]="!leaseReady">WIDE</button
-            ><button (click)="extra('NO_BALL')" [disabled]="!leaseReady">NO BALL</button
-            ><button (click)="extra('BYE')" [disabled]="!leaseReady">BYE</button
-            ><button (click)="extra('LEG_BYE')" [disabled]="!leaseReady">LEG BYE</button
-            ><button class="wicket" (click)="wicket()" [disabled]="!leaseReady">WICKET</button
-            ><button class="undo" (click)="undo()" [disabled]="!leaseReady">UNDO</button>
+            <button (click)="extra('WIDE')" [disabled]="!leaseReady">WIDE</button>
+            <button (click)="extra('NO_BALL')" [disabled]="!leaseReady">NO BALL</button>
+            <button (click)="extra('BYE')" [disabled]="!leaseReady">BYE</button>
+            <button (click)="extra('LEG_BYE')" [disabled]="!leaseReady">LEG BYE</button>
+            <button class="wicket" (click)="wicket()" [disabled]="!leaseReady">WICKET</button>
+            <button class="undo" (click)="undo()" [disabled]="!leaseReady">UNDO</button>
           </div>
           <div class="hint">
             Scoring actions are enabled only while this device holds the server-issued scorer
@@ -136,8 +137,9 @@
               <span
                 [class.boundary]="ball === '4' || ball === '6'"
                 [class.extra]="ball === 'Wd' || ball === 'Nb'"
-                >{{ ball }}</span
               >
+                {{ ball }}
+              </span>
             }
             @if (!overBalls.length) {
               <small>Awaiting first delivery</small>
@@ -152,8 +154,8 @@
             </div>
           </div>
           <div class="partnership">
-            <strong>{{ partnershipRuns }}</strong
-            ><span>{{ partnershipBalls }} balls</span>
+            <strong>{{ partnershipRuns }}</strong>
+            <span>{{ partnershipBalls }} balls</span>
           </div>
         </article>
         <article class="card mini-card action-card">
