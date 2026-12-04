@@ -131,14 +131,13 @@ describe('MatchResultComponent', () => {
     component.submitCorrection();
 
     expect(http.patch).toHaveBeenCalledWith(API_BASE_URL + '/matches/match-1/result', {
-        expectedVersion: 3,
-        resultType: 'WIN',
-        winningTeamId: 'team-b',
-        resultMargin: 3,
-        resultText: 'Tigers won by 3 wickets',
-        reason: 'The official scorecard was corrected after review.',
-      },
-    );
+      expectedVersion: 3,
+      resultType: 'WIN',
+      winningTeamId: 'team-b',
+      resultMargin: 3,
+      resultText: 'Tigers won by 3 wickets',
+      reason: 'The official scorecard was corrected after review.',
+    });
     expect(component.correctionSaving).toBeFalse();
     expect(component.correctionOpen).toBeFalse();
     expect(component.correctionNotice).toContain('audit history saved');
