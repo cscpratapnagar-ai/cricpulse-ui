@@ -51,8 +51,6 @@ jobs:
         run: npm ci --no-audit --no-fund
       - name: Audit CI security and reproducibility policy
         run: npm run ci:policy:audit
-      - name: Print formatted match-result correction spec for diagnosis
-        run: npx --yes prettier@3.5.3 src/app/features/matches/pages/result/match-result.component.spec.ts
       - name: Verify formatting
         run: npm run format:check
       - name: Verify TypeScript
