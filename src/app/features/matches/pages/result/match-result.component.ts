@@ -219,19 +219,20 @@ export class MatchResultComponent {
           this.correctionNotice = 'Match result corrected and audit history saved.';
           this.loadResult();
         },
-        error: (error: HttpErrorResponse) => {
-          this.correctionSaving = false;
-          if (error.status === 409) {
-            this.correctionError =
-              'Result changed elsewhere. Latest data reloaded; review before retrying.';
-            this.loadResult();
-            return;
-          }
-          const message = error.error?.detail ?? error.error?.message;
-          this.correctionError =
-            message || 'The result could not be corrected. Check your access and try again.';
-        },
+        error: (error: HttpErrorResponse) => this.handleCorrectionError(error),
       });
+  }
+
+  private handleCorrectionError(error: HttpErrorResponse): void {
+    this.correctionSaving = false;
+    if (error.status === 409) {
+      this.correctionError = 'Result changed elsewhere. Latest data reloaded; review before retrying.';
+      this.loadResult();
+      return;
+    }
+
+    const message = error.error?.detail ?? error.error?.message;
+    this.correctionError = message || 'Correction failed. Check access and retry.';
   }
 
   isCorrectableResultType(value: string): value is CorrectableResultType {
