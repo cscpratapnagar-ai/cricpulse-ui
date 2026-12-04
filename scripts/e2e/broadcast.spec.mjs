@@ -399,9 +399,10 @@ test('OBS auto overlay preserves event order through reconnect, replay and innin
     eventVersion: 27,
     recentBalls: [fourBall, sixBall],
   };
-  sendPublicScore(activeSocket, activeSubscription, 'six-26', sixScore);
+  authoritativeScore = sixScore;
+  sendPublicScore(activeSocket, activeSubscription, 'six-27', sixScore);
   await expect(momentTitle).toHaveText('SIX', { timeout: 8000 });
-  sendPublicScore(activeSocket, activeSubscription, 'six-26-replay', sixScore);
+  sendPublicScore(activeSocket, activeSubscription, 'six-27-replay', sixScore);
 
   const wicketBall = {
     ...fourBall,
