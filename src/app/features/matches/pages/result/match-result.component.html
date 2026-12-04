@@ -158,6 +158,156 @@
         >
       </div>
     </section>
+    @if (correctionNotice) {
+      <p class="correction-notice" role="status">{{ correctionNotice }}</p>
+    }
+    <section class="card correction-panel" aria-labelledby="correction-heading">
+      <div class="correction-panel-head">
+        <div>
+          <span class="eyebrow">RESULT GOVERNANCE</span>
+          <h2 id="correction-heading">Result corrections</h2>
+          <p>Every approved correction is recorded with its reason and before/after snapshot.</p>
+        </div>
+        @if (result.status === 'COMPLETED') {
+          <button type="button" class="correction-trigger" (click)="openCorrection()">
+            Correct result
+          </button>
+        }
+      </div>
+      @if (correctionOpen) {
+        <form class="correction-form" (submit)="$event.preventDefault(); submitCorrection()">
+          <div class="form-heading">
+            <h3>Correct completed match result</h3>
+            <span>Current revision · {{ resultVersion }}</span>
+          </div>
+          <label>
+            Result type
+            <select
+              [value]="correctedResultType"
+              (change)="onCorrectionTypeChange($any($event.target).value)"
+              [disabled]="correctionSaving"
+            >
+              <option value="WIN">Win</option>
+              <option value="TIE">Tie</option>
+              <option value="DRAW">Draw</option>
+              <option value="NO_RESULT">No result</option>
+              <option value="ABANDONED">Abandoned</option>
+            </select>
+          </label>
+          @if (correctedResultType === 'WIN') {
+            <div class="form-grid">
+              <label>
+                Winning team
+                <select
+                  [value]="correctedWinnerTeamId"
+                  (change)="correctedWinnerTeamId = $any($event.target).value"
+                  [disabled]="correctionSaving"
+                >
+                  <option [value]="result.firstInnings.teamId">
+                    {{ result.firstInnings.teamName }}
+                  </option>
+                  <option [value]="result.secondInnings.teamId">
+                    {{ result.secondInnings.teamName }}
+                  </option>
+                </select>
+              </label>
+              <label>
+                Winning margin
+                <input
+                  type="number"
+                  min="1"
+                  step="1"
+                  [value]="correctedMargin"
+                  (input)="correctedMargin = +$any($event.target).value"
+                  [disabled]="correctionSaving"
+                />
+              </label>
+            </div>
+          }
+          <label>
+            Corrected result summary
+            <input
+              type="text"
+              maxlength="255"
+              [value]="correctedResultText"
+              (input)="correctedResultText = $any($event.target).value"
+              placeholder="e.g. Falcons won by 24 runs"
+              [disabled]="correctionSaving"
+            />
+          </label>
+          <label>
+            Mandatory correction reason
+            <textarea
+              rows="3"
+              minlength="10"
+              maxlength="500"
+              [value]="correctionReason"
+              (input)="correctionReason = $any($event.target).value"
+              placeholder="Explain why the official result needs to be corrected (10–500 characters)"
+              [disabled]="correctionSaving"
+            ></textarea>
+            <small>{{ correctionReason.trim().length }}/500 characters · minimum 10</small>
+          </label>
+          @if (correctionError) {
+            <p class="correction-error" role="alert">{{ correctionError }}</p>
+          }
+          <div class="correction-form-actions">
+            <button
+              type="button"
+              class="secondary-action"
+              (click)="closeCorrection()"
+              [disabled]="correctionSaving"
+            >
+              Cancel
+            </button>
+            <button type="submit" class="correction-trigger" [disabled]="correctionSaving">
+              {{ correctionSaving ? 'Saving correction…' : 'Save audited correction' }}
+            </button>
+          </div>
+        </form>
+      }
+      <div class="history-heading">
+        <h3>Correction history</h3>
+        <span>
+          {{ correctionHistory.length }}
+          {{ correctionHistory.length === 1 ? 'entry' : 'entries' }}
+        </span>
+      </div>
+      @if (historyLoading) {
+        <p class="history-empty">Loading correction history…</p>
+      } @else if (historyError) {
+        <p class="history-empty">
+          Correction history could not be loaded. Refresh the page to retry.
+        </p>
+      } @else if (correctionHistory.length) {
+        <ol class="correction-history">
+          @for (entry of correctionHistory; track entry.correctionId) {
+            <li>
+              <div class="history-topline">
+                <strong>Revision {{ entry.newVersion }}</strong>
+                <time>{{ historyDate(entry.createdAt) }}</time>
+              </div>
+              <div class="history-change">
+                <div>
+                  <span>Previous</span>
+                  <p>{{ snapshotSummary(entry.previousResult) }}</p>
+                </div>
+                <div>
+                  <span>Corrected</span>
+                  <p>{{ snapshotSummary(entry.correctedResult) }}</p>
+                </div>
+              </div>
+              <p class="history-reason"><b>Reason:</b> {{ entry.reason }}</p>
+              <small>Updated by {{ entry.actor }}</small>
+            </li>
+          }
+        </ol>
+      } @else {
+        <p class="history-empty">
+          No corrections have been recorded. The original result remains unchanged.
+        </p>
+      }
+    </section>
     <nav class="actions">
       <a [routerLink]="['/matches', result.matchId, 'overview']"
         ><svg viewBox="0 0 24 24" fill="none">
