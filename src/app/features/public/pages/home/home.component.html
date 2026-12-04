@@ -123,6 +123,73 @@
       }
     </article>
   </section>
+  <section class="action-section reveal" aria-labelledby="tournament-portfolio-title">
+    <div class="section-label">
+      <span>TOURNAMENT OPERATIONS</span>
+      <p id="tournament-portfolio-title">A live portfolio of the competitions you manage.</p>
+    </div>
+    @if (dashboard.tournamentsError()) {
+      <div class="dashboard-data-status" role="status">
+        <div>
+          <strong>Tournament portfolio is temporarily unavailable.</strong>
+          <span>Your last successfully loaded tournament data remains visible.</span>
+        </div>
+        <a routerLink="/tournaments">Open tournaments →</a>
+      </div>
+    }
+    <div class="metrics tournament-metrics">
+      <article>
+        <div class="metric-top"><span>ALL TOURNAMENTS</span><i>🏆</i></div>
+        <strong>{{ dashboard.tournamentSummary().total }}</strong>
+        <p><b>Tracked</b> competitions</p>
+      </article>
+      <article>
+        <div class="metric-top"><span>ACTIVE</span><i>●</i></div>
+        <strong>{{ dashboard.tournamentSummary().active }}</strong>
+        <p><b>Running</b> competitions</p>
+      </article>
+      <article>
+        <div class="metric-top"><span>UPCOMING</span><i>◷</i></div>
+        <strong>{{ dashboard.tournamentSummary().upcoming }}</strong>
+        <p><b>Preparing</b> to start</p>
+      </article>
+      <article>
+        <div class="metric-top"><span>COMPLETED</span><i>✓</i></div>
+        <strong>{{ dashboard.tournamentSummary().completed }}</strong>
+        <p><b>Finished</b> competitions</p>
+      </article>
+    </div>
+    <div class="action-grid">
+      @for (tournament of dashboard.recentTournaments(); track tournament.id) {
+        <a [routerLink]="['/tournaments', tournament.id]" class="action">
+          <i>🏆</i>
+          <div>
+            <h3>{{ tournament.name }}</h3>
+            <p>{{ tournament.format || 'Cricket' }} · {{ dashboard.formatDate(tournament.startDate) }} · {{ tournament.location || 'Venue not set' }}</p>
+            <small>{{ dashboard.tournamentStatus(tournament.status) }}</small>
+          </div>
+          <b>→</b>
+        </a>
+      } @empty {
+        <a routerLink="/tournaments/new" class="action featured">
+          <i>＋</i>
+          <div>
+            <h3>Start your first tournament</h3>
+            <p>Create a competition and manage registrations, fixtures and match day operations.</p>
+          </div>
+          <b>→</b>
+        </a>
+      }
+      <a routerLink="/tournaments" class="action featured">
+        <i>☷</i>
+        <div>
+          <h3>Open tournament manager</h3>
+          <p>Search, filter and manage every competition in your workspace.</p>
+        </div>
+        <b>→</b>
+      </a>
+    </div>
+  </section>
   <section class="content-grid reveal">
     <article class="panel match-panel">
       <div class="panel-head">
