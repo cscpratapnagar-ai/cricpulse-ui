@@ -8,6 +8,87 @@
     <a class="back-link" [routerLink]="['/broadcast', matchId, 'control']">← Broadcast control</a>
   </header>
 
+  <section class="operator-overview" aria-labelledby="operator-overview-title">
+    <div class="operator-overview-head">
+      <div>
+        <span class="eyebrow">MATCH OPERATIONS</span>
+        <h2 id="operator-overview-title">{{ liveMatchName }}</h2>
+        <p>Live scoring context and production activity for match {{ matchId }}.</p>
+      </div>
+      <div class="operator-health">
+        <span class="feed-indicator" [class.live]="automationFeedStatus === 'LIVE'"
+          [class.error]="automationFeedStatus === 'ERROR'"></span>
+        <span>{{ automationFeedStatus === 'LIVE' ? 'Score feed live' : automationFeedStatus === 'CONNECTING' ? 'Connecting score feed' : automationFeedStatus === 'ERROR' ? 'Score feed unavailable' : 'Score feed stopped' }}</span>
+        <span class="match-status">{{ liveMatchStatus.replaceAll('_', ' ') }}</span>
+      </div>
+    </div>
+
+    <div class="operator-metrics">
+      <article class="operator-score">
+        <span>LIVE SCORE</span>
+        <strong>{{ liveScoreSnapshot ? liveScoreSnapshot.runs + '/' + liveScoreSnapshot.wickets : '—' }}</strong>
+        <small>{{ liveScoreSnapshot ? 'Innings ' + (liveScoreSnapshot.inningsId || '—') : 'Waiting for first score snapshot' }}</small>
+      </article>
+      <article>
+        <span>OVERS</span>
+        <strong>{{ liveOversDisplay }}</strong>
+        <small>{{ liveScoreSnapshot?.totalOvers ? 'of ' + liveScoreSnapshot.totalOvers + ' overs' : 'Legal deliveries' }}</small>
+      </article>
+      <article>
+        <span>RUN RATE</span>
+        <strong>{{ liveRunRateDisplay }}</strong>
+        <small>Runs per over</small>
+      </article>
+      <article>
+        <span>PROGRAM SCENE</span>
+        <strong class="operator-scene-value">{{ currentScene || 'Not connected' }}</strong>
+        <small>{{ connectionState === 'CONNECTED' ? 'OBS output state' : 'Connect OBS to read output' }}</small>
+      </article>
+    </div>
+
+    <div class="operator-workspace">
+      <div class="operator-quick-actions">
+        <div class="operator-section-title">
+          <b>Quick production actions</b>
+          <small>One-click scene controls</small>
+        </div>
+        <div class="operator-quick-grid">
+          @for (preset of presets; track preset.key) {
+            <button type="button" class="operator-quick-action"
+              [disabled]="!obs.connected || !preset.sceneName || switching"
+              (click)="switchPreset(preset.key)">
+              <span>{{ preset.label }}</span>
+              <small>{{ preset.sceneName || 'Assign a scene first' }}</small>
+            </button>
+          }
+        </div>
+      </div>
+
+      <div class="operator-timeline">
+        <div class="operator-section-title">
+          <b>Production timeline</b>
+          <small>{{ operatorTimeline.length }} recent activities</small>
+        </div>
+        @if (operatorTimeline.length) {
+          <ol>
+            @for (item of operatorTimeline; track item.id) {
+              <li [class.scoring]="item.kind === 'SCORING'" [class.scene-change]="item.kind === 'SCENE'">
+                <span class="timeline-dot"></span>
+                <div>
+                  <b>{{ item.title }}</b>
+                  <small>{{ item.detail }}</small>
+                </div>
+                <time>{{ item.occurredAt.toLocaleTimeString() }}</time>
+              </li>
+            }
+          </ol>
+        } @else {
+          <p class="operator-timeline-empty">No scoring events or scene changes received yet.</p>
+        }
+      </div>
+    </div>
+  </section>
+
   <section class="connection-card">
     <div class="card-head">
       <div>
