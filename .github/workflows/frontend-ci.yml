@@ -32,5 +32,8 @@ jobs:
       - name: Verify live feed version reconciliation
         run: npm run test:live-feed
 
+      - name: Verify match result correction UI contract
+        run: npm run test:match-result-correction
+
       - name: Build Angular application
         run: npm run build
