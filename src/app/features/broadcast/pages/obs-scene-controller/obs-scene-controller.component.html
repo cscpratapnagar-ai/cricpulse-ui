@@ -69,7 +69,11 @@
       <article>
         <span>PROGRAM SCENE</span>
         <strong class="operator-scene-value">{{ currentScene || 'Not connected' }}</strong>
-        <small>{{ connectionState === 'CONNECTED' ? 'OBS output state' : 'Connect OBS to read output' }}</small>
+        <small>
+          {{
+            connectionState === 'CONNECTED' ? 'OBS output state' : 'Connect OBS to read output'
+          }}
+        </small>
       </article>
     </div>
 
