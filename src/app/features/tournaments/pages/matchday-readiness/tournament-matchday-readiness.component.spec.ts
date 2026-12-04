@@ -50,7 +50,7 @@ describe('TournamentMatchdayReadinessComponent', () => {
     };
   }
 
-  it('marks a fixture ready only when schedule, both XIs, toss and scorer are complete', () => {
+  it('requires schedule, XIs, toss and scorer for readiness', () => {
     const component = createComponent();
     expect(component.isReady(fixture())).toBeTrue();
     expect(component.isReady(fixture({ tossRecorded: false }))).toBeFalse();
@@ -59,12 +59,14 @@ describe('TournamentMatchdayReadinessComponent', () => {
     expect(component.isReady(fixture({ scheduledAt: null }))).toBeFalse();
   });
 
-  it('does not require broadcast entitlement for match scoring readiness', () => {
+  it('does not require broadcast for scoring readiness', () => {
     const component = createComponent();
-    expect(component.isReady(fixture({ broadcastPackageActive: false }))).toBeTrue();
+    expect(
+      component.isReady(fixture({ broadcastPackageActive: false })),
+    ).toBeTrue();
   });
 
-  it('routes the first incomplete setup action to its real application route', () => {
+  it('routes each incomplete setup action', () => {
     const component = createComponent();
     expect(component.primaryRoute(fixture({ scheduledAt: null }))).toEqual([
       '/tournaments',
@@ -81,7 +83,9 @@ describe('TournamentMatchdayReadinessComponent', () => {
       'm-1',
       'toss',
     ]);
-    expect(component.primaryRoute(fixture({ scorerCount: 0 }))).toEqual(['/matches', 'm-1']);
+    expect(
+      component.primaryRoute(fixture({ scorerCount: 0 })),
+    ).toEqual(['/matches', 'm-1']);
   });
 
   it('routes live and completed matches to scoring and result screens', () => {
@@ -98,19 +102,23 @@ describe('TournamentMatchdayReadinessComponent', () => {
     ]);
   });
 
-  it('filters fixtures from the aggregate snapshot without additional requests', () => {
+  it('filters fixtures locally from the aggregate snapshot', () => {
     const component = createComponent();
     component.data!.fixtures = [
       fixture(),
       fixture({ matchId: 'm-2', scorerCount: 0 }),
     ];
     component.setFilter('ATTENTION');
-    expect(component.visibleMatches.map((item) => item.matchId)).toEqual(['m-2']);
+    expect(
+      component.visibleMatches.map((item) => item.matchId),
+    ).toEqual(['m-2']);
     component.setFilter('READY');
-    expect(component.visibleMatches.map((item) => item.matchId)).toEqual(['m-1']);
+    expect(
+      component.visibleMatches.map((item) => item.matchId),
+    ).toEqual(['m-1']);
   });
 
-  it('shows the staff counts and chooses broadcast routes from the add-on flag', () => {
+  it('shows staff counts and selects the broadcast route', () => {
     const component = createComponent();
     const active = fixture();
     const inactive = fixture({ broadcastPackageActive: false });
@@ -129,7 +137,7 @@ describe('TournamentMatchdayReadinessComponent', () => {
     ]);
   });
 
-  it('preserves an existing snapshot while refresh is in progress or fails', () => {
+  it('preserves the existing snapshot after refresh errors', () => {
     const component = createComponent();
     component.data!.fixtures = [fixture()];
     component.error = 'Temporary network failure';
