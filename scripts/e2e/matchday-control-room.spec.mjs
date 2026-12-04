@@ -36,7 +36,9 @@ async function authenticateAs(page, role = 'TOURNAMENT_OWNER') {
   );
 }
 
-test('match lifecycle guards enforce balanced XI, toss and live-innings order', async ({ page }) => {
+test(
+  'match lifecycle guards enforce balanced XI, toss and live-innings order',
+  async ({ page }) => {
   await authenticateAs(page);
 
   let xi = playingXi(12, 10);
@@ -74,7 +76,9 @@ test('match lifecycle guards enforce balanced XI, toss and live-innings order', 
   await expect(page).toHaveURL(new RegExp('/matches/' + matchId + '/live-scoring$'));
 });
 
-test('broadcast control and OBS routes require an affirmative match access check', async ({ page }) => {
+test(
+  'broadcast control and OBS routes require an affirmative match access check',
+  async ({ page }) => {
   await authenticateAs(page);
 
   let broadcastAllowed = false;
