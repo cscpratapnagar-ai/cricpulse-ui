@@ -1,6 +1,6 @@
 import { API_BASE_URL } from '../../../../core/config/api.config';
 import { CommonModule } from '@angular/common';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Component, inject } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 
@@ -218,7 +218,7 @@ export class MatchResultComponent {
           this.correctionNotice = 'Match result corrected and audit history saved.';
           this.loadResult();
         },
-        error: (error: { status?: number; error?: { detail?: string; message?: string } }) => {
+        error: (error: HttpErrorResponse) => {
           this.correctionSaving = false;
           if (error.status === 409) {
             this.correctionError =
