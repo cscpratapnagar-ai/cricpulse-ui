@@ -118,11 +118,11 @@
 }
 
 .ready-card {
-  border-color: color-mix(in srgb, var(--cp-success) 38%, var(--cp-border));
+  border-color: var(--cp-border-strong);
 }
 
 .attention-card {
-  border-color: color-mix(in srgb, var(--cp-warning) 42%, var(--cp-border));
+  border-color: var(--cp-border-strong);
 }
 
 .live-card {
@@ -175,7 +175,7 @@
 }
 
 .fixture-ready {
-  border-color: color-mix(in srgb, var(--cp-success) 42%, var(--cp-border));
+  border-color: var(--cp-border-strong);
 }
 
 .fixture-live {
@@ -201,23 +201,23 @@
   display: inline-block;
   margin-top: 7px;
   padding: 4px 8px;
-  border: 1px solid color-mix(in srgb, var(--cp-warning) 36%, var(--cp-border));
+  border: 1px solid var(--cp-border-strong);
   border-radius: 999px;
-  background: color-mix(in srgb, var(--cp-warning) 14%, var(--cp-surface));
+  background: var(--cp-surface-raised);
   color: var(--cp-text);
   font-size: 10px;
   font-weight: 850;
 }
 
 .status-pill.status-ready {
-  border-color: color-mix(in srgb, var(--cp-success) 38%, var(--cp-border));
-  background: color-mix(in srgb, var(--cp-success) 14%, var(--cp-surface));
+  border-color: var(--cp-border-strong);
+  background: var(--cp-surface-raised);
   color: var(--cp-text);
 }
 
 .status-pill.status-live {
   border-color: color-mix(in srgb, var(--cp-info) 38%, var(--cp-border));
-  background: color-mix(in srgb, var(--cp-info) 14%, var(--cp-surface));
+  background: var(--cp-surface-raised);
   color: var(--cp-text);
 }
 
@@ -276,17 +276,17 @@
   place-items: center;
   width: 20px;
   height: 20px;
-  border: 1px solid color-mix(in srgb, var(--cp-warning) 36%, var(--cp-border));
+  border: 1px solid var(--cp-border-strong);
   border-radius: 50%;
-  background: color-mix(in srgb, var(--cp-warning) 14%, var(--cp-surface));
+  background: var(--cp-surface-raised);
   color: var(--cp-text);
   font-size: 12px;
   font-weight: 900;
 }
 
 .check-complete .check-icon {
-  border-color: color-mix(in srgb, var(--cp-success) 38%, var(--cp-border));
-  background: color-mix(in srgb, var(--cp-success) 14%, var(--cp-surface));
+  border-color: var(--cp-border-strong);
+  background: var(--cp-surface-raised);
 }
 
 .check-unknown .check-icon {
