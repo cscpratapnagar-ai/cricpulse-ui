@@ -220,7 +220,7 @@ export class MatchResultComponent {
           this.correctionSaving = false;
           if (error.status === 409) {
             this.correctionError =
-              'A newer result is saved. Latest result and history reloaded; review before retrying.';
+              'Result changed elsewhere. Latest data reloaded; review before retrying.';
             this.loadResult();
             return;
           }
