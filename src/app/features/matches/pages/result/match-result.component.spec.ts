@@ -87,9 +87,9 @@ describe('MatchResultComponent', () => {
   it('loads the completed result and the newest audit revision', () => {
     createComponent();
 
-    expect(http.get).toHaveBeenCalledWith(\`\${API_BASE_URL}/matches/match-1/result\`);
+    expect(http.get).toHaveBeenCalledWith('${API_BASE_URL}/matches/match-1/result');
     expect(http.get).toHaveBeenCalledWith(
-      \`\${API_BASE_URL}/matches/match-1/result/history\`,
+      '${API_BASE_URL}/matches/match-1/result/history',
     );
     expect(component.result?.matchId).toBe('match-1');
     expect(component.correctionHistory.length).toBe(2);
@@ -136,7 +136,7 @@ describe('MatchResultComponent', () => {
     component.submitCorrection();
 
     expect(http.patch).toHaveBeenCalledWith(
-      \`\${API_BASE_URL}/matches/match-1/result\`,
+      '${API_BASE_URL}/matches/match-1/result',
       {
         expectedVersion: 3,
         resultType: 'WIN',
@@ -163,7 +163,7 @@ describe('MatchResultComponent', () => {
     component.submitCorrection();
 
     expect(http.patch).toHaveBeenCalledWith(
-      \`\${API_BASE_URL}/matches/match-1/result\`,
+      '${API_BASE_URL}/matches/match-1/result',
       jasmine.objectContaining({
         expectedVersion: 3,
         resultType: 'TIE',
