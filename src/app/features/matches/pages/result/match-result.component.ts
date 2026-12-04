@@ -134,8 +134,7 @@ export class MatchResultComponent {
   openCorrection(): void {
     if (!this.result || this.result.status !== 'COMPLETED') return;
     if (this.historyLoading || this.historyError) {
-      this.correctionError =
-        'Correction history must load successfully before a result can be corrected.';
+      this.correctionError = 'Load result history before correcting.';
       return;
     }
 
@@ -145,10 +144,11 @@ export class MatchResultComponent {
     this.correctedResultText = this.result.resultText;
     this.correctedResultType = this.normalizeResultType(this.result.resultType);
     this.correctedWinnerTeamId = this.result.winningTeamId ?? '';
-    this.correctedMargin =
-      this.correctedResultType === 'WIN'
-        ? Math.max(1, this.latestResultMargin() ?? 1)
-        : 0;
+    if (this.correctedResultType === 'WIN') {
+      this.correctedMargin = Math.max(1, this.latestResultMargin() ?? 1);
+    } else {
+      this.correctedMargin = 0;
+    }
     this.correctionOpen = true;
   }
 
