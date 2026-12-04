@@ -87,9 +87,12 @@
                   [value]="draft[f.matchId] || ''"
                   (valueChange)="draft[f.matchId] = $event"
                 ></app-date-time-field>
+                @if (fixtureConflict(f); as localConflict) {
+                  <small class="error schedule-conflict" role="alert">{{ localConflict }}</small>
+                }
                 <button
                   class="primary"
-                  [disabled]="busy === f.matchId || !draft[f.matchId]"
+                  [disabled]="busy === f.matchId || !draft[f.matchId] || !!fixtureConflict(f)"
                   (click)="save(f)"
                 >
                   {{ busy === f.matchId ? 'Saving…' : f.scheduledAt ? 'Reschedule' : 'Schedule' }}

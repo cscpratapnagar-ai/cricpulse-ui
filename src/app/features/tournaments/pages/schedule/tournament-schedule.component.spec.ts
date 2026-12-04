@@ -98,6 +98,66 @@ describe('TournamentScheduleComponent', () => {
     expect(component.error).toBe('');
   });
 
+  it('blocks simultaneous fixtures that share a team before making an API request', () => {
+    const component = createComponent();
+    component.fixtures.push({
+      matchId: 'm-2',
+      fixtureNumber: 2,
+      stage: 'LEAGUE',
+      matchName: 'A vs C',
+      teamAId: 'team-a',
+      teamAName: 'A',
+      teamBId: 'team-c',
+      teamBName: 'C',
+      status: 'SCHEDULED',
+      scheduledAt: null,
+    });
+    component.fixtures[0].teamAId = 'team-a';
+    component.draft['m-2'] = component.draft['m-1'];
+
+    component.save(component.fixtures[0]);
+
+    expect(component.conflictMessage).toContain('A vs C');
+    expect(component.error).toBe('');
+    expect(component.busy).toBe('');
+    expect((component as any).http.post).not.toHaveBeenCalled();
+  });
+
+  it('allows simultaneous fixtures when their teams are different', () => {
+    const component = createComponent();
+    component.fixtures.push({
+      matchId: 'm-2',
+      fixtureNumber: 2,
+      stage: 'LEAGUE',
+      matchName: 'C vs D',
+      teamAId: 'team-c',
+      teamAName: 'C',
+      teamBId: 'team-d',
+      teamBName: 'D',
+      status: 'SCHEDULED',
+      scheduledAt: null,
+    });
+    component.fixtures[0].teamAId = 'team-a';
+    component.draft['m-2'] = component.draft['m-1'];
+    (component as any).http.post.and.returnValue(of({ scheduledAt: '2026-12-01T13:00:00.000Z' }));
+
+    component.save(component.fixtures[0]);
+
+    expect((component as any).http.post).toHaveBeenCalled();
+    expect(component.conflictMessage).toBe('');
+  });
+
+  it('rejects an invalid local date-time without throwing or submitting', () => {
+    const component = createComponent();
+    component.draft['m-1'] = 'not-a-date';
+
+    component.save(component.fixtures[0]);
+
+    expect(component.error).toBe('Choose a valid match date and time before saving.');
+    expect(component.busy).toBe('');
+    expect((component as any).http.post).not.toHaveBeenCalled();
+  });
+
   it('preserves the selected local time and shows a conflict-specific recovery message', () => {
     const component = createComponent();
     const selected = component.draft['m-1'];

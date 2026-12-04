@@ -22,6 +22,8 @@ interface Fixture {
   fixtureNumber: number | null;
   stage: string;
   matchName: string;
+  teamAId?: string;
+  teamBId?: string;
   teamAName: string;
   teamBName: string;
   status: string;
@@ -112,15 +114,57 @@ export class TournamentScheduleComponent {
         },
       });
   }
+  fixtureConflict(fixture: Fixture): string {
+    const selectedTime = this.timestamp(this.draft[fixture.matchId] || fixture.scheduledAt || '');
+    if (selectedTime === null) return '';
+    const teamKeys = new Set(this.teamKeys(fixture));
+    if (!teamKeys.size) return '';
+    const conflicting = this.fixtures.find((other) => {
+      if (other.matchId === fixture.matchId) return false;
+      const otherTime = this.timestamp(this.draft[other.matchId] || other.scheduledAt || '');
+      if (otherTime !== selectedTime) return false;
+      return this.teamKeys(other).some((key) => teamKeys.has(key));
+    });
+    return conflicting
+      ? 'A team in this fixture is also assigned to ' +
+          conflicting.teamAName +
+          ' vs ' +
+          conflicting.teamBName +
+          ' at the same kickoff time.'
+      : '';
+  }
+
+  private teamKeys(fixture: Fixture): string[] {
+    return [fixture.teamAId || fixture.teamAName, fixture.teamBId || fixture.teamBName]
+      .map((value) => value.trim().toLocaleLowerCase())
+      .filter(Boolean);
+  }
+
+  private timestamp(value: string): number | null {
+    if (!value) return null;
+    const parsed = new Date(value).getTime();
+    return Number.isFinite(parsed) ? parsed : null;
+  }
+
   save(f: Fixture) {
-    this.busy = f.matchId;
     this.message = '';
     this.error = '';
     this.conflictMessage = '';
+    const scheduledAt = this.toOffset(this.draft[f.matchId] || '');
+    if (!scheduledAt) {
+      this.error = 'Choose a valid match date and time before saving.';
+      return;
+    }
+    const localConflict = this.fixtureConflict(f);
+    if (localConflict) {
+      this.conflictMessage = localConflict;
+      return;
+    }
+    this.busy = f.matchId;
     this.http
       .post<Fixture>(
         this.api + '/tournaments/' + this.id + '/fixtures/' + f.matchId + '/schedule',
-        { scheduledAt: this.toOffset(this.draft[f.matchId]) },
+        { scheduledAt },
       )
       .subscribe({
         next: (r) => {
@@ -157,9 +201,9 @@ export class TournamentScheduleComponent {
       p(d.getMinutes())
     );
   }
-  private toOffset(v: string) {
-    const d = new Date(v);
-    return d.toISOString();
+  private toOffset(v: string): string | null {
+    const timestamp = this.timestamp(v);
+    return timestamp === null ? null : new Date(timestamp).toISOString();
   }
   format(v: string) {
     return new Date(v).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' });
