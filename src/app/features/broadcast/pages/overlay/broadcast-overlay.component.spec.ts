@@ -628,6 +628,58 @@ describe('BroadcastOverlayComponent browser runtime', () => {
     expect(fixture.nativeElement.querySelector('.cp-scorebug')).not.toBeNull();
   }));
 
+  it('stops REST polling while offline and immediately refreshes when connectivity returns', () => {
+    const online = spyOnProperty(navigator, 'onLine', 'get').and.returnValue(true);
+    const component = createOverlay();
+    const initialCalls = http.get.calls.count();
+
+    online.and.returnValue(false);
+    window.dispatchEvent(new Event('offline'));
+    expect(component.broadcastHealth).toBe('OFFLINE');
+    expect(component.broadcastError).toContain('Internet connection unavailable');
+
+    (component as any).refreshBroadcastState();
+    expect(http.get.calls.count()).toBe(initialCalls);
+
+    online.and.returnValue(true);
+    window.dispatchEvent(new Event('online'));
+    expect(http.get.calls.count()).toBeGreaterThan(initialCalls);
+    expect(component.broadcastHealth).toBe('LIVE');
+  });
+
+  it('restarts exactly one local authoritative watcher after reconnecting', () => {
+    const online = spyOnProperty(navigator, 'onLine', 'get').and.returnValue(true);
+    const feeds: Subject<LiveScore>[] = [];
+    let finalized = 0;
+    liveScore.watch.and.callFake(() => {
+      const feed = new Subject<LiveScore>();
+      feeds.push(feed);
+      return feed.pipe(finalize(() => finalized++));
+    });
+    mode = 'sponsor';
+    const component = createOverlay();
+    (component as any).acceptLocalScoreMessage({
+      source: 'cricpulse-scorer',
+      matchId: 'match-1',
+      score: { ...score },
+    });
+    expect(liveScore.watch).toHaveBeenCalledTimes(1);
+
+    online.and.returnValue(false);
+    window.dispatchEvent(new Event('offline'));
+    expect(finalized).toBe(1);
+
+    online.and.returnValue(true);
+    window.dispatchEvent(new Event('online'));
+    window.dispatchEvent(new Event('online'));
+    expect(liveScore.watch).toHaveBeenCalledTimes(2);
+    expect(finalized).toBe(1);
+
+    fixture.destroy();
+    expect(finalized).toBe(2);
+    feeds.forEach((feed) => feed.complete());
+  });
+
   it('celebrates a batter reaching a half-century with a dedicated graphic', fakeAsync(() => {
     const component = createOverlay();
     component.onScore({

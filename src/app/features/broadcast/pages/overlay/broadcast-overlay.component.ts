@@ -164,6 +164,8 @@ export class BroadcastOverlayComponent implements OnDestroy {
   private localScoreStreamInningsNumber = 0;
   private localRelayPreviousScore: LiveScore | null = null;
   private localAuthoritativeSubscription?: Subscription;
+  private readonly handleNetworkOffline = () => this.onNetworkOffline();
+  private readonly handleNetworkOnline = () => this.onNetworkOnline();
   private previousScore: LiveScore | null = null;
   private previousInningsId: string | null = null;
   private autoTimer: ReturnType<typeof setTimeout> | undefined;
@@ -178,7 +180,7 @@ export class BroadcastOverlayComponent implements OnDestroy {
   private matchResultSponsorRequested = false;
   private sponsorRequestSequence = 0;
   broadcastError: string | null = null;
-  broadcastHealth: 'CONNECTING' | 'LIVE' | 'LOCAL' | 'STALE' | 'ERROR' = 'CONNECTING';
+  broadcastHealth: 'CONNECTING' | 'LIVE' | 'LOCAL' | 'STALE' | 'ERROR' | 'OFFLINE' = 'CONNECTING';
   activeSponsor: PublicSponsor | null = null;
   get sponsorType() {
     return (
@@ -229,6 +231,8 @@ export class BroadcastOverlayComponent implements OnDestroy {
     // OBS Browser Sources need the page canvas itself to remain transparent;
     // the normal application theme paints html/body with an opaque background.
     this.document.documentElement.classList.add('cricpulse-overlay-mode');
+    window.addEventListener('offline', this.handleNetworkOffline);
+    window.addEventListener('online', this.handleNetworkOnline);
     if (typeof BroadcastChannel !== 'undefined') {
       this.localScoreChannel = new BroadcastChannel('cricpulse-live-score');
       this.localScoreChannel.onmessage = (event: MessageEvent) => {
@@ -246,6 +250,8 @@ export class BroadcastOverlayComponent implements OnDestroy {
 
   ngOnDestroy() {
     this.destroyed = true;
+    window.removeEventListener('offline', this.handleNetworkOffline);
+    window.removeEventListener('online', this.handleNetworkOnline);
     this.document.documentElement.classList.remove('cricpulse-overlay-mode');
     this.localScoreChannel?.close();
     if (this.localRelayReconnectTimer) clearTimeout(this.localRelayReconnectTimer);
@@ -313,22 +319,10 @@ export class BroadcastOverlayComponent implements OnDestroy {
         tap((local) => this.onScore(local)),
       );
 
-      // Do not attach an authoritative server stream while offline: its older
-      // snapshot can overwrite the newer local projection after OBS refresh.
+      // A single authoritative watcher is active for the current local innings.
       this.localAuthoritativeSubscription?.unsubscribe();
       this.localAuthoritativeSubscription = undefined;
-      if (navigator.onLine) {
-        this.localAuthoritativeSubscription = this.liveScore.watch(inningsId).subscribe({
-          next: (serverScore) => {
-            if (serverScore?.inningsId === inningsId && navigator.onLine) {
-              this.localScore$.next(serverScore);
-            }
-          },
-          error: () => {
-            this.broadcastError = null;
-          },
-        });
-      }
+      this.watchLocalAuthoritativeFeed(inningsId);
     }
 
     if (message.match) this.match = message.match as Match;
@@ -343,6 +337,50 @@ export class BroadcastOverlayComponent implements OnDestroy {
     this.broadcastHealth = 'LOCAL';
     this.localRelayPreviousScore = score;
     this.localScore$.next(score);
+  }
+
+  private watchLocalAuthoritativeFeed(inningsId: string): void {
+    if (this.destroyed || !navigator.onLine || !inningsId) return;
+    if (this.localAuthoritativeSubscription && !this.localAuthoritativeSubscription.closed) return;
+
+    this.localAuthoritativeSubscription = this.liveScore.watch(inningsId).subscribe({
+      next: (serverScore) => {
+        if (
+          !this.destroyed &&
+          navigator.onLine &&
+          this.localScoreStreamInningsId === inningsId &&
+          serverScore?.inningsId === inningsId
+        ) {
+          this.localScore$.next(serverScore);
+        }
+      },
+      error: () => {
+        if (!this.destroyed) this.broadcastError = null;
+      },
+    });
+  }
+
+  private onNetworkOffline(): void {
+    if (this.destroyed) return;
+    this.localAuthoritativeSubscription?.unsubscribe();
+    this.localAuthoritativeSubscription = undefined;
+    this.refreshSubscription?.unsubscribe();
+    this.refreshSubscription = undefined;
+    if (this.refreshRetryTimer) clearTimeout(this.refreshRetryTimer);
+    this.refreshRetryTimer = undefined;
+    this.broadcastHealth = this.localScore$.value ? 'LOCAL' : 'OFFLINE';
+    this.broadcastError = 'Internet connection unavailable. Waiting to reconnect…';
+  }
+
+  private onNetworkOnline(): void {
+    if (this.destroyed) return;
+    this.broadcastError = null;
+    this.broadcastHealth = this.localScore$.value ? 'LOCAL' : 'CONNECTING';
+    if (this.localScoreStreamInningsId) {
+      this.watchLocalAuthoritativeFeed(this.localScoreStreamInningsId);
+    }
+    this.refreshRetryAttempt = 0;
+    if (this.mode !== 'sponsor') this.refreshBroadcastState();
   }
 
   private isFreshLocalRelayScore(score: LiveScore): boolean {
@@ -422,6 +460,11 @@ export class BroadcastOverlayComponent implements OnDestroy {
 
   private refreshBroadcastState() {
     if (this.destroyed) return;
+    if (!navigator.onLine) {
+      this.broadcastHealth = this.localScore$.value ? 'LOCAL' : 'OFFLINE';
+      this.broadcastError = 'Internet connection unavailable. Waiting to reconnect…';
+      return;
+    }
     // Polling is background work: never flash the app-wide loading screen in OBS.
     // Also prevent slow requests from stacking up behind the 2-second poll timer.
     if (this.refreshInFlight) return;
@@ -494,6 +537,11 @@ export class BroadcastOverlayComponent implements OnDestroy {
       .subscribe({
         next: (state) => {
           if (this.destroyed) return;
+          if (!navigator.onLine) {
+            this.broadcastHealth = this.localScore$.value ? 'LOCAL' : 'OFFLINE';
+            this.broadcastError = 'Internet connection unavailable. Waiting to reconnect…';
+            return;
+          }
           const stateInnings = state.innings || [];
           const stateCurrentInningsId =
             state.match.currentInningsId ||
@@ -593,6 +641,11 @@ export class BroadcastOverlayComponent implements OnDestroy {
         },
         error: (error) => {
           if (this.destroyed) return;
+          if (!navigator.onLine) {
+            this.broadcastHealth = this.localScore$.value ? 'LOCAL' : 'OFFLINE';
+            this.broadcastError = 'Internet connection unavailable. Waiting to reconnect…';
+            return;
+          }
           this.broadcastHealth = this.match ? 'STALE' : 'ERROR';
           this.broadcastError =
             error?.status === 404
@@ -609,6 +662,7 @@ export class BroadcastOverlayComponent implements OnDestroy {
     if (this.broadcastHealth === 'STALE') return 'STALE DATA';
     if (this.broadcastHealth === 'ERROR') return 'FEED ERROR';
     if (this.broadcastHealth === 'CONNECTING') return 'CONNECTING';
+    if (this.broadcastHealth === 'OFFLINE') return 'OFFLINE';
     return 'LIVE DATA';
   }
 
