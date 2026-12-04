@@ -460,3 +460,208 @@ test('OBS auto overlay preserves event order through reconnect, replay and innin
   await expect(page.locator('.innings-ribbon .active strong')).toHaveText('0/0');
   await expect(page.locator('.innings-ribbon')).not.toContainText('999');
 });
+
+// prettier-ignore
+test('OBS overlay certifies the full match lifecycle from innings break to official result', async ({
+  page,
+}) => {
+  const firstInningsFinal = {
+    ...score,
+    runs: 46,
+    wickets: 1,
+    legalBalls: 30,
+    status: 'COMPLETED',
+    eventVersion: 30,
+  };
+  const chaseStart = {
+    ...score,
+    inningsId: 'innings-e2e-2',
+    inningsNumber: 2,
+    runs: 0,
+    wickets: 0,
+    legalBalls: 0,
+    targetRuns: 47,
+    status: 'LIVE',
+    eventVersion: 1,
+    recentBalls: [],
+  };
+  const chaseProgress = {
+    ...chaseStart,
+    runs: 40,
+    wickets: 1,
+    legalBalls: 30,
+    eventVersion: 2,
+    recentBalls: [
+      {
+        deliveryId: 'chase-progress-e2e',
+        overNumber: 5,
+        ballNumber: 1,
+        strikerId: 'batter-a',
+        nonStrikerId: 'batter-b',
+        bowlerId: 'bowler-a',
+        batRuns: 4,
+        extraRuns: 0,
+        legalDelivery: true,
+        totalRuns: 4,
+      },
+    ],
+  };
+  const chaseFinal = {
+    ...chaseProgress,
+    runs: 47,
+    wickets: 2,
+    legalBalls: 34,
+    status: 'COMPLETED',
+    eventVersion: 6,
+  };
+  let finalMatchState = false;
+  let broadcastState = {
+    match,
+    innings: [{ score, battingTeamId: 'team-a', bowlingTeamId: 'team-b' }],
+  };
+  let activeSocket;
+  let activeSubscription;
+
+  await page.addInitScript(() => {
+    const testConfig = {
+      get wsOrigin() {
+        return 'ws://127.0.0.1:4200';
+      },
+      set wsOrigin(_value) {},
+    };
+    Object.defineProperty(globalThis, '__CRICPULSE_CONFIG__', {
+      configurable: false,
+      enumerable: true,
+      get: () => testConfig,
+      set: (_value) => {},
+    });
+  });
+  await stubPublicMatchApi(page);
+  await page.route('**/api/public/innings/innings-e2e-2', (route) =>
+    route.fulfill({ json: chaseStart }),
+  );
+  await page.route('**/api/public/matches/match-e2e/broadcast-state', (route) =>
+    route.fulfill({ json: broadcastState }),
+  );
+  await page.route('**/api/public/matches/match-e2e/sponsors**', (route) =>
+    route.fulfill({ json: [] }),
+  );
+  await page.routeWebSocket(/^ws:\/\/127\.0\.0\.1:4200\/ws(?:\?.*)?$/, (socket) => {
+    socket.onMessage((message) => {
+      const frame = String(message).replace(/\r\n/g, '\n');
+      if (frame.startsWith('CONNECT\n') || frame.startsWith('STOMP\n')) {
+        socket.send('CONNECTED\nversion:1.2\nheart-beat:0,0\n\n\0');
+        return;
+      }
+      if (!frame.startsWith('SUBSCRIBE\n')) return;
+      activeSocket = socket;
+      activeSubscription = frame.match(/(?:^|\n)id:([^\n]+)/)?.[1] || 'overlay-lifecycle';
+      const destination = frame.match(/(?:^|\n)destination:([^\n]+)/)?.[1];
+      if (destination === '/topic/public/innings/innings-e2e') {
+        sendPublicScore(socket, activeSubscription, 'first-innings-baseline', score);
+      }
+      if (destination === '/topic/public/innings/innings-e2e-2') {
+        sendPublicScore(
+          socket,
+          activeSubscription,
+          'second-innings-baseline',
+          chaseStart,
+          destination,
+        );
+      }
+    });
+  });
+
+  await page.goto('/broadcast/match-e2e/overlay?mode=auto');
+  await expect(page.locator('.air-frame')).toBeVisible();
+  await expect(page.locator('.innings-ribbon .active strong')).toHaveText('42/1');
+
+  broadcastState = {
+    match: { ...match, currentInningsId: 'innings-e2e-2' },
+    innings: [
+      {
+        score: firstInningsFinal,
+        battingTeamId: 'team-a',
+        bowlingTeamId: 'team-b',
+      },
+      {
+        score: chaseStart,
+        battingTeamId: 'team-b',
+        bowlingTeamId: 'team-a',
+      },
+    ],
+  };
+  await expect(page.locator('.innings-ribbon .active strong')).toHaveText('0/0', {
+    timeout: 10_000,
+  });
+  await expect(page.locator('.chase-context')).toContainText('TARGET 47');
+  await expect(page.locator('.chase-context')).toContainText('NEED 47');
+  await expect(page.locator('.innings-ribbon')).toContainText('46/1');
+
+  sendPublicScore(
+    activeSocket,
+    activeSubscription,
+    'chase-progress-v2',
+    chaseProgress,
+    '/topic/public/innings/innings-e2e-2',
+  );
+  await expect(page.locator('.score-total')).toContainText('40');
+  await expect(page.locator('.score-total')).toContainText('/1');
+  await expect(page.locator('.chase-context')).toContainText('NEED 7');
+
+  broadcastState = {
+    match: {
+      ...match,
+      status: 'COMPLETED',
+      currentInningsId: 'innings-e2e-2',
+      winningTeamId: 'team-b',
+      resultType: 'WIN',
+      resultText: 'Titans won by 8 wickets',
+    },
+    innings: [
+      {
+        score: firstInningsFinal,
+        battingTeamId: 'team-a',
+        bowlingTeamId: 'team-b',
+      },
+      {
+        score: chaseFinal,
+        battingTeamId: 'team-b',
+        bowlingTeamId: 'team-a',
+      },
+    ],
+  };
+  await expect(page.locator('.moment .moment-copy strong')).toHaveText('MATCH RESULT', {
+    timeout: 10_000,
+  });
+  await expect(page.locator('.moment')).toContainText('Titans won by 8 wickets');
+  const resultEventVersion = await page.locator('.moment').getAttribute('data-event-version');
+  await page.waitForTimeout(2200);
+  await expect(page.locator('.moment')).toHaveCount(1);
+  await expect(page.locator('.moment')).toHaveAttribute('data-event-version', resultEventVersion);
+
+  await page.evaluate((staleScore) => {
+    const channel = new BroadcastChannel('cricpulse-live-score');
+    channel.postMessage({
+      source: 'cricpulse-scorer',
+      matchId: 'match-e2e',
+      score: staleScore,
+      match: { id: 'match-e2e', currentInningsId: 'innings-e2e' },
+      battingTeamId: 'team-a',
+      bowlingTeamId: 'team-b',
+    });
+    channel.close();
+  }, { ...score, runs: 999, eventVersion: 999 });
+  await expect(page.locator('.innings-ribbon .active strong')).toHaveText('47/2');
+  await expect(page.locator('.innings-ribbon')).not.toContainText('999');
+
+  await page.goto('/broadcast/match-e2e/overlay?mode=match-result');
+  await expect(page.locator('.match-result-graphic')).toBeVisible();
+  await expect(page.locator('.match-result-heading')).toContainText('CHAMPIONS');
+  await expect(page.locator('.match-result-heading')).toContainText('Titans');
+  await expect(page.locator('.match-result-summary')).toHaveText('Titans won by 8 wickets');
+  await expect(page.locator('.match-result-scores article')).toHaveCount(2);
+  await expect(page.locator('.match-result-scores')).toContainText('46');
+  await expect(page.locator('.match-result-scores')).toContainText('47');
+  await expect(page.locator('.match-result-scores article.winner')).toContainText('WINNER');
+});
