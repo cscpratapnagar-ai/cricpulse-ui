@@ -15,6 +15,7 @@ on:
       - synchronize
       - reopened
       - labeled
+      - edited
 
 permissions:
   contents: read
@@ -26,7 +27,7 @@ concurrency:
 jobs:
   quality:
     name: Full frontend quality certification
-    if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'full-integration')
+    if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'full-integration') || contains(github.event.pull_request.title, '[full-integration]')
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -44,6 +45,7 @@ jobs:
           node --check scripts/e2e/live-backend.config.mjs
           node --check scripts/e2e/live-backend-stomp-frame.test.mjs
           node --check scripts/e2e/matchday-readiness.spec.mjs
+          node --check scripts/e2e/matchday-control-room.spec.mjs
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
@@ -76,7 +78,7 @@ jobs:
 
   build:
     name: Full Angular production build
-    if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'full-integration')
+    if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'full-integration') || contains(github.event.pull_request.title, '[full-integration]')
     runs-on: ubuntu-latest
     needs: quality
     steps:
