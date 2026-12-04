@@ -119,13 +119,19 @@
 
             <div class="readiness-checks">
               @for (item of checklist(state); track item.label) {
-                <div class="check-row" [class.check-complete]="item.complete">
+                <div
+                  class="check-row"
+                  [class.check-complete]="item.complete"
+                  [class.check-unknown]="!item.available"
+                >
                   <span class="check-icon" aria-hidden="true">{{ item.complete ? '✓' : '!' }}</span>
                   <span class="check-copy">
                     <strong>{{ item.label }}</strong>
                     <small>{{ item.detail }}</small>
                   </span>
-                  <span class="check-state">{{ item.complete ? 'Done' : 'Pending' }}</span>
+                  <span class="check-state">{{
+                    item.complete ? 'Done' : item.available ? 'Pending' : 'Verify'
+                  }}</span>
                 </div>
               }
             </div>
@@ -178,7 +184,8 @@
 
     <p class="board-note">
       Readiness requires a scheduled kickoff, 11 selected players per team, a recorded toss and an
-      assigned scorer. Broadcast access is reported separately and does not block match scoring.
+      assigned scorer. Checks the signed-in account cannot access are marked Verify, not Pending.
+      Broadcast access is reported separately and does not block match scoring.
     </p>
   } @else {
     <section class="state-card">
