@@ -178,6 +178,11 @@ export class MatchResultComponent {
     const payload = this.buildCorrectionPayload();
     if (!payload) return;
 
+    this.sendCorrection(payload);
+  }
+
+  // prettier-ignore
+  private sendCorrection(payload: CorrectionPayload): void {
     this.correctionSaving = true;
     this.correctionError = '';
     this.correctionNotice = '';
@@ -189,108 +194,3 @@ export class MatchResultComponent {
       });
   }
 
-  private buildCorrectionPayload(): CorrectionPayload | null {
-    const reason = this.correctionReason.trim();
-    const resultText = this.correctedResultText.trim();
-    const isWin = this.correctedResultType === 'WIN';
-
-    if (reason.length < 10 || reason.length > 500) {
-      this.correctionError = 'Correction reason must contain 10 to 500 characters.';
-      return null;
-    }
-    if (!resultText || resultText.length > 255) {
-      this.correctionError = 'Enter a result summary of up to 255 characters.';
-      return null;
-    }
-    if (isWin) {
-      const teams = [this.result!.firstInnings.teamId, this.result!.secondInnings.teamId];
-      if (!teams.includes(this.correctedWinnerTeamId)) {
-        this.correctionError = 'Select one of the two match teams as the winner.';
-        return null;
-      }
-      if (!Number.isInteger(this.correctedMargin) || this.correctedMargin < 1) {
-        this.correctionError = 'A win must have a positive result margin.';
-        return null;
-      }
-    }
-
-    return {
-      expectedVersion: this.resultVersion,
-      resultType: this.correctedResultType,
-      winningTeamId: isWin ? this.correctedWinnerTeamId : null,
-      resultMargin: isWin ? this.correctedMargin : 0,
-      resultText,
-      reason,
-    };
-  }
-
-  private onCorrectionSaved(): void {
-    this.correctionSaving = false;
-    this.correctionOpen = false;
-    this.correctionNotice = 'Match result corrected and audit history saved.';
-    this.loadResult();
-  }
-
-  private handleCorrectionError(error: HttpErrorResponse): void {
-    this.correctionSaving = false;
-    if (error.status === 409) {
-      this.correctionError = 'Result changed elsewhere. Latest data reloaded; review before retrying.';
-      this.loadResult();
-      return;
-    }
-
-    const message = error.error?.detail ?? error.error?.message;
-    this.correctionError = message || 'Correction failed. Check access and retry.';
-  }
-
-  isCorrectableResultType(value: string): value is CorrectableResultType {
-    return ['WIN', 'TIE', 'DRAW', 'NO_RESULT', 'ABANDONED'].includes(value);
-  }
-
-  normalizeResultType(value: string): CorrectableResultType {
-    const normalized = value.toUpperCase();
-    if (normalized.startsWith('WIN')) return 'WIN';
-    if (
-      normalized === 'TIE' ||
-      normalized === 'DRAW' ||
-      normalized === 'NO_RESULT' ||
-      normalized === 'ABANDONED'
-    ) {
-      return normalized;
-    }
-    return 'WIN';
-  }
-
-  snapshotSummary(raw: string): string {
-    try {
-      const snapshot = JSON.parse(raw) as CorrectionSnapshot;
-      const type = snapshot.resultType?.replaceAll('_', ' ') ?? 'Result';
-      return snapshot.resultText ? `${type} · ${snapshot.resultText}` : type;
-    } catch {
-      return 'Result snapshot unavailable';
-    }
-  }
-
-  historyDate(value: string): string {
-    const date = new Date(value);
-    if (Number.isNaN(date.getTime())) return value;
-    return new Intl.DateTimeFormat('en-IN', {
-      dateStyle: 'medium',
-      timeStyle: 'short',
-    }).format(date);
-  }
-
-  private latestResultMargin(): number | null {
-    if (!this.correctionHistory.length) return null;
-    try {
-      const snapshot = JSON.parse(this.correctionHistory[0].correctedResult) as CorrectionSnapshot;
-      return typeof snapshot.resultMargin === 'number' ? snapshot.resultMargin : null;
-    } catch {
-      return null;
-    }
-  }
-
-  overs(balls: number) {
-    return `${Math.floor(balls / 6)}.${balls % 6}`;
-  }
-}
