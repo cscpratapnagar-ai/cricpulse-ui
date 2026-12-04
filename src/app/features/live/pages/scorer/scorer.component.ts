@@ -321,7 +321,7 @@ export class ScorerComponent implements OnDestroy {
       this.message = 'Scorer session is not secured. Reconnect before scoring.';
       return;
     }
-    if (this.pendingDeliveries.length || this.syncingOfflineDeliveries) {
+    if ((this.pendingDeliveries.length || this.syncingOfflineDeliveries) && navigator.onLine) {
       this.message = 'Wait until saved deliveries finish syncing before entering another ball.';
       return;
     }
@@ -347,6 +347,7 @@ export class ScorerComponent implements OnDestroy {
     const label = wicketType ? 'Wicket' : `${batRuns || extraType || 0} run(s)`;
     if (typeof navigator !== 'undefined' && !navigator.onLine) {
       this.enqueuePendingDelivery({ commandId, payload, legal, label, createdAt: new Date().toISOString() });
+      this.applyDeliveryToLocalDisplay(payload, legal);
       this.pendingCommandId = '';
       this.message = 'Offline delivery saved on this device. It will sync after reconnection.';
       return;
@@ -364,6 +365,7 @@ export class ScorerComponent implements OnDestroy {
         error: (error) => {
           if (error?.status === 0 || error?.status >= 500) {
             this.enqueuePendingDelivery({ commandId, payload, legal, label, createdAt: new Date().toISOString() });
+            this.applyDeliveryToLocalDisplay(payload, legal);
             this.pendingCommandId = '';
             this.message = 'Delivery response was interrupted. Saved for safe retry with the same command ID.';
             return;
