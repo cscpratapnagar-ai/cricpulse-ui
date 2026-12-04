@@ -1,9 +1,9 @@
 name: Temporary formatter inspection
 
 on:
-  push:
+  pull_request:
     branches:
-      - feat/tournament-matchday-readiness
+      - develop
 
 permissions:
   contents: read
