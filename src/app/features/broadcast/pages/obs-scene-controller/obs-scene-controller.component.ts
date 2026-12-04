@@ -1,7 +1,7 @@
 import { HttpClient, HttpContext } from '@angular/common/http';
 import { Component, OnDestroy, inject } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { Subscription, catchError, of } from 'rxjs';
+import { Subscription, catchError, finalize, of } from 'rxjs';
 import { API_ORIGIN } from '../../../../core/config/api.config';
 import { SKIP_GLOBAL_LOADING } from '../../../../core/interceptors/loading.interceptor';
 import { LiveScore, LiveScoreService } from '../../../../core/services/live-score.service';
@@ -192,6 +192,7 @@ export class ObsSceneControllerComponent implements OnDestroy {
   private automationScoreSubscription?: Subscription;
   private automationPollTimer?: ReturnType<typeof setInterval>;
   private automationFeedInFlight = false;
+  private automationFeedGeneration = 0;
   private automationWatchedInningsId = '';
   private automationReturnTimer?: ReturnType<typeof setTimeout>;
   private automationBaseScene = '';
@@ -884,16 +885,22 @@ export class ObsSceneControllerComponent implements OnDestroy {
   private refreshAutomationFeed(): void {
     if (!this.automationEnabled || !this.matchId || this.automationFeedInFlight) return;
     this.automationFeedInFlight = true;
+    const generation = this.automationFeedGeneration;
     const context = new HttpContext().set(SKIP_GLOBAL_LOADING, true);
     this.http
       .get<AutomationFeedState>(
         API_ORIGIN + '/api/public/matches/' + this.matchId + '/broadcast-state',
         { context },
       )
-      .pipe(catchError(() => of(null)))
+      .pipe(
+        catchError(() => of(null)),
+        finalize(() => {
+          if (generation === this.automationFeedGeneration) this.automationFeedInFlight = false;
+        }),
+      )
       .subscribe((state) => {
-        this.automationFeedInFlight = false;
-        if (!state || !this.automationEnabled) return;
+        if (generation !== this.automationFeedGeneration || !this.automationEnabled) return;
+        if (!state) return;
         const innings = state.innings || [];
         const currentId =
           state.match.currentInningsId ||
@@ -964,6 +971,13 @@ export class ObsSceneControllerComponent implements OnDestroy {
   }
 
   private stopAutomationFeeds(): void {
+    this.automationFeedGeneration += 1;
+    this.automationFeedInFlight = false;
+    this.automationPollTimer && clearInterval(this.automationPollTimer);
+    this.automationPollTimer = undefined;
+    this.automationScoreSubscription?.unsubscribe();
+    this.automationScoreSubscription = undefined;
+    this.automationWatchedInningsId = '';
     this.automationChannel?.close();
     this.automationChannel = undefined;
     if (this.automationRelayReconnect) clearTimeout(this.automationRelayReconnect);

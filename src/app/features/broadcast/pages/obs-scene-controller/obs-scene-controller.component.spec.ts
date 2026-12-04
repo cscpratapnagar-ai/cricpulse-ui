@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute } from '@angular/router';
-import { BehaviorSubject, Subject } from 'rxjs';
+import { BehaviorSubject, Subject, Subscription } from 'rxjs';
 import { ObsWebSocketService } from '../../services/obs-websocket.service';
 import { LiveScoreService } from '../../../../core/services/live-score.service';
 import { ObsSceneControllerComponent } from './obs-scene-controller.component';
@@ -15,6 +15,9 @@ describe('ObsSceneControllerComponent', () => {
     'DISCONNECTED' | 'CONNECTING' | 'CONNECTED' | 'RECONNECTING'
   >;
   let reconnectAttempt$: BehaviorSubject<number>;
+  let liveScoreSubscription: Subject<unknown>;
+  let liveScoreWatch: jasmine.Spy;
+  let httpGet: jasmine.Spy;
 
   beforeEach(() => {
     localStorage.removeItem('cricpulse.obs-scene-presets.match-123');
@@ -32,6 +35,11 @@ describe('ObsSceneControllerComponent', () => {
       'DISCONNECTED' | 'CONNECTING' | 'CONNECTED' | 'RECONNECTING'
     >('DISCONNECTED');
     reconnectAttempt$ = new BehaviorSubject<number>(0);
+    liveScoreSubscription = new Subject<unknown>();
+    liveScoreWatch = jasmine
+      .createSpy('watch')
+      .and.returnValue(liveScoreSubscription.asObservable());
+    httpGet = jasmine.createSpy('get').and.returnValue(new Subject<unknown>());
     Object.defineProperty(obs, 'connected', { get: () => true });
     Object.defineProperty(obs, 'sceneChanged$', { value: sceneChanged$ });
     Object.defineProperty(obs, 'connectionLost$', { value: connectionLost$ });
@@ -53,10 +61,10 @@ describe('ObsSceneControllerComponent', () => {
       imports: [ObsSceneControllerComponent],
       providers: [
         { provide: ObsWebSocketService, useValue: obs },
-        { provide: HttpClient, useValue: jasmine.createSpyObj<HttpClient>('HttpClient', ['get']) },
+        { provide: HttpClient, useValue: { get: httpGet } },
         {
           provide: LiveScoreService,
-          useValue: jasmine.createSpyObj<LiveScoreService>('LiveScoreService', ['watch']),
+          useValue: { watch: liveScoreWatch },
         },
         {
           provide: ActivatedRoute,
@@ -595,6 +603,61 @@ describe('ObsSceneControllerComponent', () => {
     expect(component.error).toBe('Connection refused');
     expect(component.scenes).toEqual([]);
     expect(component.currentScene).toBe('');
+  });
+
+  it('stops the automation poll, live score subscription and reconnect timer when disabled', () => {
+    const fixture = TestBed.createComponent(ObsSceneControllerComponent);
+    const component = fixture.componentInstance;
+    const clearIntervalSpy = spyOn(window, 'clearInterval').and.callThrough();
+    const clearTimeoutSpy = spyOn(window, 'clearTimeout').and.callThrough();
+    const liveScoreSub = jasmine.createSpyObj<Subscription>('Subscription', ['unsubscribe']);
+    liveScoreWatch.and.returnValue(liveScoreSubscription.asObservable());
+    (component as any).automationScoreSubscription = liveScoreSub;
+    (component as any).automationWatchedInningsId = 'innings-1';
+    (component as any).automationPollTimer = 123;
+    (component as any).automationRelayReconnect = 456;
+    (component as any).automationRelayDelay = 8000;
+
+    component.setAutomationEnabled(false);
+
+    expect(clearIntervalSpy).toHaveBeenCalledWith(123);
+    expect((component as any).automationPollTimer).toBeUndefined();
+    expect(liveScoreSub.unsubscribe).toHaveBeenCalled();
+    expect((component as any).automationScoreSubscription).toBeUndefined();
+    expect((component as any).automationWatchedInningsId).toBe('');
+    expect(clearTimeoutSpy).toHaveBeenCalledWith(456);
+    expect((component as any).automationRelayReconnect).toBeUndefined();
+    expect((component as any).automationRelayDelay).toBe(1000);
+    fixture.destroy();
+  });
+
+  it('ignores an in-flight broadcast snapshot after automation feeds are stopped', () => {
+    const fixture = TestBed.createComponent(ObsSceneControllerComponent);
+    const component = fixture.componentInstance;
+    const pending = new Subject<unknown>();
+    httpGet.and.returnValue(pending);
+    component.setAutomationEnabled(true);
+    component.setAutomationEnabled(false);
+    pending.next({
+      match: { currentInningsId: 'innings-late' },
+      innings: [{ score: { inningsId: 'innings-late', runs: 50, wickets: 1, legalBalls: 30 } }],
+    });
+    expect((component as any).automationWatchedInningsId).toBe('');
+    expect(liveScoreWatch).not.toHaveBeenCalled();
+    fixture.destroy();
+  });
+
+  it('resets the feed in-flight guard when the REST snapshot request completes', () => {
+    const fixture = TestBed.createComponent(ObsSceneControllerComponent);
+    const component = fixture.componentInstance;
+    const pending = new Subject<unknown>();
+    httpGet.and.returnValue(pending);
+    component.setAutomationEnabled(true);
+    expect((component as any).automationFeedInFlight).toBeTrue();
+    pending.next(null);
+    pending.complete();
+    expect((component as any).automationFeedInFlight).toBeFalse();
+    fixture.destroy();
   });
 
   it('disconnects on manual action and component teardown', () => {
