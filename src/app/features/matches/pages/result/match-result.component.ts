@@ -217,17 +217,15 @@ export class MatchResultComponent {
     };
   }
 
-  // prettier-ignore
   private sendCorrection(payload: CorrectionPayload): void {
+    const url = `${API_BASE_URL}/matches/${this.matchId}/result`;
     this.correctionSaving = true;
     this.correctionError = '';
     this.correctionNotice = '';
-    this.http
-      .patch<unknown>(`${API_BASE_URL}/matches/${this.matchId}/result`, payload)
-      .subscribe({
-        next: () => this.onCorrectionSaved(),
-        error: (error: HttpErrorResponse) => this.handleCorrectionError(error),
-      });
+    this.http.patch<unknown>(url, payload).subscribe({
+      next: () => this.onCorrectionSaved(),
+      error: (error: HttpErrorResponse) => this.handleCorrectionError(error),
+    });
   }
 
   private onCorrectionSaved(): void {
