@@ -147,12 +147,12 @@ test('public match centre recovers after the first score snapshot request fails'
 });
 
 // prettier-ignore
-function sendPublicScore(socket, subscription, messageId, payload) {
+function sendPublicScore(socket, subscription, messageId, payload, destination = '/topic/public/innings/innings-e2e') {
   const headers = [
     'MESSAGE',
     'subscription:' + subscription,
     'message-id:' + messageId,
-    'destination:/topic/public/innings/innings-e2e',
+    'destination:' + destination,
     'content-type:application/json',
     '',
   ];
@@ -236,4 +236,210 @@ test('public and OBS viewers reject duplicate and stale scores', async ({ browse
   await expect(pages[1].locator('.legacy-score')).not.toContainText('44');
 
   await Promise.all(contexts.map((context) => context.close()));
+});
+
+
+test('OBS auto overlay preserves event order through reconnect, replay and innings change', async ({
+  page,
+}) => {
+  let broadcastState = {
+    match,
+    innings: [{ score, battingTeamId: 'team-a', bowlingTeamId: 'team-b' }],
+  };
+  let activeSocket;
+  let activeSubscription;
+  let connectionCount = 0;
+  let subscriptionCount = 0;
+
+  const secondInningsScore = {
+    ...score,
+    inningsId: 'innings-e2e-2',
+    inningsNumber: 2,
+    runs: 0,
+    wickets: 0,
+    legalBalls: 0,
+    eventVersion: 1,
+    recentBalls: [],
+  };
+
+  await page.addInitScript(() => {
+    const testConfig = {
+      get wsOrigin() {
+        return 'ws://127.0.0.1:4200';
+      },
+      set wsOrigin(_value) {},
+    };
+    Object.defineProperty(globalThis, '__CRICPULSE_CONFIG__', {
+      configurable: false,
+      enumerable: true,
+      get: () => testConfig,
+      set: (_value) => {},
+    });
+  });
+  await stubPublicMatchApi(page);
+  await page.route('**/api/public/matches/match-e2e/broadcast-state', (route) =>
+    route.fulfill({ json: broadcastState }),
+  );
+  await page.route('**/api/public/innings/innings-e2e-2', (route) =>
+    route.fulfill({ json: secondInningsScore }),
+  );
+  await page.routeWebSocket(/^ws:\/\/127\.0\.0\.1:4200\/ws(?:\?.*)?$/, (socket) => {
+    activeSocket = socket;
+    socket.onMessage((message) => {
+      const frame = String(message).replace(/\r\n/g, '\n');
+      if (frame.startsWith('CONNECT\n') || frame.startsWith('STOMP\n')) {
+        connectionCount += 1;
+        socket.send('CONNECTED\nversion:1.2\nheart-beat:0,0\n\n\0');
+        return;
+      }
+      if (!frame.startsWith('SUBSCRIBE\n')) return;
+      activeSubscription = frame.match(/(?:^|\n)id:([^\n]+)/)?.[1] || 'overlay';
+      const destination = frame.match(/(?:^|\n)destination:([^\n]+)/)?.[1];
+      subscriptionCount += 1;
+      if (destination === '/topic/public/innings/innings-e2e') {
+        sendPublicScore(socket, activeSubscription, 'baseline-24', score);
+      } else if (destination === '/topic/public/innings/innings-e2e-2') {
+        sendPublicScore(
+          socket,
+          activeSubscription,
+          'innings-two-1',
+          secondInningsScore,
+          destination,
+        );
+      }
+    });
+  });
+
+  await page.goto('/broadcast/match-e2e/overlay?mode=auto');
+  const momentTitle = page.locator('.moment .moment-copy strong');
+  await expect(page.locator('.air-frame')).toBeVisible();
+  await expect(page.locator('.innings-ribbon .active strong')).toHaveText('42/1');
+  await expect.poll(() => subscriptionCount, { timeout: 10_000 }).toBeGreaterThan(0);
+
+  const fourBall = {
+    deliveryId: 'delivery-four-e2e',
+    overNumber: 4,
+    ballNumber: 1,
+    strikerId: 'batter-a',
+    nonStrikerId: 'batter-b',
+    bowlerId: 'bowler-a',
+    batRuns: 4,
+    extraRuns: 0,
+    legalDelivery: true,
+    totalRuns: 4,
+  };
+  const fourScore = {
+    ...score,
+    runs: 46,
+    legalBalls: 25,
+    eventVersion: 25,
+    recentBalls: [fourBall],
+  };
+  sendPublicScore(activeSocket, activeSubscription, 'four-25', fourScore);
+  await expect(momentTitle).toHaveText('FOUR');
+
+  const firstConnectionCount = connectionCount;
+  const firstSubscriptionCount = subscriptionCount;
+  await page.context().setOffline(true);
+  await page.context().setOffline(false);
+  await expect
+    .poll(
+      () =>
+        connectionCount > firstConnectionCount &&
+        subscriptionCount > firstSubscriptionCount,
+      {
+        timeout: 30_000,
+        message: 'the OBS overlay must reconnect and resubscribe to its innings feed',
+        intervals: [250, 500, 1000, 2000],
+      },
+    )
+    .toBeTruthy();
+
+  await expect(page.locator('.moment')).toHaveCount(0, { timeout: 10_000 });
+  await page.evaluate((replayedScore) => {
+    const channel = new BroadcastChannel('cricpulse-live-score');
+    channel.postMessage({
+      source: 'cricpulse-scorer',
+      matchId: 'match-e2e',
+      score: replayedScore,
+      match: {
+        id: 'match-e2e',
+        currentInningsId: 'innings-e2e',
+      },
+    });
+    channel.close();
+  }, { ...fourScore, eventVersion: 26 });
+  await expect(page.locator('.moment')).toHaveCount(0, { timeout: 1000 });
+
+  const sixBall = {
+    ...fourBall,
+    deliveryId: 'delivery-six-e2e',
+    ballNumber: 2,
+    batRuns: 6,
+    totalRuns: 6,
+  };
+  const sixScore = {
+    ...fourScore,
+    runs: 52,
+    legalBalls: 26,
+    eventVersion: 27,
+    recentBalls: [fourBall, sixBall],
+  };
+  sendPublicScore(activeSocket, activeSubscription, 'six-27', sixScore);
+  await expect(momentTitle).toHaveText('SIX', { timeout: 5000 });
+
+  const wicketBall = {
+    ...fourBall,
+    deliveryId: 'delivery-wicket-e2e',
+    ballNumber: 3,
+    batRuns: 0,
+    wicketType: 'BOWLED',
+    totalRuns: 0,
+  };
+  const wicketScore = {
+    ...sixScore,
+    wickets: 2,
+    legalBalls: 27,
+    eventVersion: 28,
+    recentBalls: [fourBall, sixBall, wicketBall],
+  };
+  sendPublicScore(activeSocket, activeSubscription, 'wicket-28', wicketScore);
+  await expect(momentTitle).toHaveText('WICKET', { timeout: 5000 });
+  await expect(page.locator('.moment')).toHaveCount(0, { timeout: 8000 });
+
+  broadcastState = {
+    match: { ...match, currentInningsId: 'innings-e2e-2' },
+    innings: [
+      { score: { ...wicketScore, status: 'COMPLETED' }, battingTeamId: 'team-a' },
+      { score: secondInningsScore, battingTeamId: 'team-b' },
+    ],
+  };
+  await page.evaluate((nextScore) => {
+    const channel = new BroadcastChannel('cricpulse-live-score');
+    channel.postMessage({
+      source: 'cricpulse-scorer',
+      matchId: 'match-e2e',
+      score: nextScore,
+      match: { ...match, currentInningsId: 'innings-e2e-2' },
+      battingTeamId: 'team-b',
+      bowlingTeamId: 'team-a',
+    });
+    channel.close();
+  }, secondInningsScore);
+
+  await expect(page.locator('.innings-ribbon .active strong')).toHaveText('0/0', {
+    timeout: 10_000,
+  });
+  await page.evaluate((staleScore) => {
+    const channel = new BroadcastChannel('cricpulse-live-score');
+    channel.postMessage({
+      source: 'cricpulse-scorer',
+      matchId: 'match-e2e',
+      score: staleScore,
+      match: { ...match, currentInningsId: 'innings-e2e' },
+    });
+    channel.close();
+  }, { ...score, runs: 999, eventVersion: 999 });
+  await expect(page.locator('.innings-ribbon .active strong')).toHaveText('0/0');
+  await expect(page.locator('.innings-ribbon')).not.toContainText('999');
 });
