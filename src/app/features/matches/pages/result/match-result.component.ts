@@ -210,27 +210,26 @@ export class MatchResultComponent {
     this.http
       .patch<unknown>(`${API_BASE_URL}/matches/${this.matchId}/result`, payload)
       .subscribe({
-      next: () => {
-        this.correctionSaving = false;
-        this.correctionOpen = false;
-        this.correctionNotice = 'Match result corrected and audit history saved.';
-        this.loadResult();
-      },
-      error: (error: { status?: number; error?: { detail?: string; message?: string } }) => {
-        this.correctionSaving = false;
-        if (error.status === 409) {
-          this.correctionError =
-            'This result was changed by someone else. The latest result and history have been reloaded; ' +
-            'review them before trying again.';
+        next: () => {
+          this.correctionSaving = false;
+          this.correctionOpen = false;
+          this.correctionNotice = 'Match result corrected and audit history saved.';
           this.loadResult();
-          return;
-        }
-        this.correctionError =
-          error.error?.detail ??
-          error.error?.message ??
-          'The result could not be corrected. Check your access and try again.';
-      },
-    });
+        },
+        error: (error: { status?: number; error?: { detail?: string; message?: string } }) => {
+          this.correctionSaving = false;
+          if (error.status === 409) {
+            this.correctionError =
+              'A newer result is saved. Latest result and history reloaded; review before retrying.';
+            this.loadResult();
+            return;
+          }
+          this.correctionError =
+            error.error?.detail ??
+            error.error?.message ??
+            'The result could not be corrected. Check your access and try again.';
+        },
+      });
   }
 
   isCorrectableResultType(value: string): value is CorrectableResultType {
