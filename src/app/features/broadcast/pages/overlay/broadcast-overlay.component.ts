@@ -586,6 +586,13 @@ export class BroadcastOverlayComponent implements OnDestroy {
             this.previousScore = null;
             this.previousInningsId = this.currentInningsId;
             this.currentInningsId = current;
+            this.localScoreStreamInningsId = current;
+            const currentInningsNumber = Number(
+              stateInnings.find((item) => item.score.inningsId === current)?.score.inningsNumber,
+            );
+            if (Number.isFinite(currentInningsNumber)) {
+              this.localScoreStreamInningsNumber = currentInningsNumber;
+            }
             this.resetFeedArbitration();
             this.score$ = this.createArbitratedScoreStream(current);
           }
@@ -696,42 +703,6 @@ export class BroadcastOverlayComponent implements OnDestroy {
    * Keep the rendered score and automatic-event baseline on the same
    * monotonically advancing snapshot. REST, WebSocket and local relay can race.
    */
-  private isFreshScore(score: LiveScore): boolean {
-    const previous = this.previousScore;
-    if (!previous || previous.inningsId !== score.inningsId) return true;
-
-    const previousVersion =
-      typeof previous.eventVersion === 'number' && Number.isFinite(previous.eventVersion)
-        ? previous.eventVersion
-        : undefined;
-    const nextVersion =
-      typeof score.eventVersion === 'number' && Number.isFinite(score.eventVersion)
-        ? score.eventVersion
-        : undefined;
-
-    // Once a versioned snapshot has been accepted, an unversioned legacy
-    // snapshot cannot prove that it is newer and must not replace the display.
-    if (previousVersion !== undefined) {
-      return nextVersion !== undefined && nextVersion > previousVersion;
-    }
-    if (nextVersion !== undefined) return true;
-
-    const previousSequence =
-      typeof previous.sequenceNo === 'number' && Number.isFinite(previous.sequenceNo)
-        ? previous.sequenceNo
-        : undefined;
-    const nextSequence =
-      typeof score.sequenceNo === 'number' && Number.isFinite(score.sequenceNo)
-        ? score.sequenceNo
-        : undefined;
-    if (previousSequence !== undefined) {
-      return nextSequence !== undefined && nextSequence > previousSequence;
-    }
-    if (nextSequence !== undefined) return true;
-
-    return true;
-  }
-
   onScore(score: LiveScore) {
     const previous = this.previousScore;
     if (
