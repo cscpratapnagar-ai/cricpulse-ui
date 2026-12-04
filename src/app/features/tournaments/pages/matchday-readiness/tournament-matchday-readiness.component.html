@@ -142,7 +142,9 @@
                     Access could not be verified
                   } @else if (state.broadcast.allowed) {
                     Access active ·
-                    {{ hasBroadcastOperator(state) ? 'Operator assigned' : 'No named operator found' }}
+                    {{
+                      hasBroadcastOperator(state) ? 'Operator assigned' : 'No named operator found'
+                    }}
                   } @else if (!state.broadcast.packageActive) {
                     Broadcast add-on is not active
                   } @else if (!state.broadcast.permissionGranted) {
