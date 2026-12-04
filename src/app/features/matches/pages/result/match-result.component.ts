@@ -243,8 +243,13 @@ export class MatchResultComponent {
       return;
     }
 
+    if (error.status === 403) {
+      this.correctionError = 'You do not have permission to correct this match result.';
+      return;
+    }
+
     const message = error.error?.detail ?? error.error?.message;
-    this.correctionError = message || 'Correction failed. Check access and retry.';
+    this.correctionError = message || 'Correction failed. Check the result details and retry.';
   }
 
   isCorrectableResultType(value: string): value is CorrectableResultType {
