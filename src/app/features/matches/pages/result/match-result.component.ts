@@ -274,9 +274,7 @@ export class MatchResultComponent {
   private latestResultMargin(): number | null {
     if (!this.correctionHistory.length) return null;
     try {
-      const snapshot = JSON.parse(
-        this.correctionHistory[0].correctedResult,
-      ) as CorrectionSnapshot;
+      const snapshot = JSON.parse(this.correctionHistory[0].correctedResult) as CorrectionSnapshot;
       return typeof snapshot.resultMargin === 'number' ? snapshot.resultMargin : null;
     } catch {
       return null;
