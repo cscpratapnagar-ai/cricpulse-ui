@@ -964,7 +964,14 @@ export class BroadcastOverlayComponent implements OnDestroy {
           batter.out && !previous.batters?.find((prior) => prior.playerId === batter.playerId)?.out,
       );
       const wicketType = ball?.wicketType || newlyDismissed?.dismissalType || 'WICKET';
-      return this.makeEvent('WICKET', 'WICKET', wicketType.replaceAll('_', ' '), 'W', score);
+      return this.makeEvent(
+        'WICKET',
+        'WICKET',
+        wicketType.replaceAll('_', ' '),
+        'W',
+        score,
+        ball?.deliveryId ? score.inningsId + ':' + ball.deliveryId + ':WICKET' : undefined,
+      );
     }
     const newBatter = this.newBatterName(score, previous);
     if (newBatter) return this.makeEvent('NEW_BATTER', 'NEW BATTER', newBatter, 'IN', score);
@@ -986,9 +993,23 @@ export class BroadcastOverlayComponent implements OnDestroy {
       return event;
     }
     if (ball?.totalRuns === 6 && ball.legalDelivery)
-      return this.makeEvent('SIX', 'SIX', 'MAXIMUM', '6', score);
+      return this.makeEvent(
+        'SIX',
+        'SIX',
+        'MAXIMUM',
+        '6',
+        score,
+        ball.deliveryId ? score.inningsId + ':' + ball.deliveryId + ':SIX' : undefined,
+      );
     if (ball?.totalRuns === 4 && ball.legalDelivery)
-      return this.makeEvent('FOUR', 'FOUR', 'BOUNDARY', '4', score);
+      return this.makeEvent(
+        'FOUR',
+        'FOUR',
+        'BOUNDARY',
+        '4',
+        score,
+        ball.deliveryId ? score.inningsId + ':' + ball.deliveryId + ':FOUR' : undefined,
+      );
     if (this.isMilestone(score, previous))
       return this.makeEvent('MILESTONE', 'MILESTONE', score.runs + ' RUNS', '★', score);
     if (ball?.legalDelivery && score.legalBalls > 0 && score.legalBalls % 6 === 0)
@@ -998,6 +1019,7 @@ export class BroadcastOverlayComponent implements OnDestroy {
         this.overs(score.legalBalls) + ' OVERS · ' + this.currentOverRuns(score) + ' RUNS',
         'OV',
         score,
+        ball.deliveryId ? score.inningsId + ':' + ball.deliveryId + ':OVER_COMPLETE' : undefined,
       );
     return null;
   }
@@ -1053,6 +1075,7 @@ export class BroadcastOverlayComponent implements OnDestroy {
     detail: string,
     mark: string,
     score: LiveScore,
+    eventKey?: string,
   ): AutoEvent {
     const version = score.eventVersion ?? score.sequenceNo ?? Date.now();
     return {
@@ -1061,7 +1084,7 @@ export class BroadcastOverlayComponent implements OnDestroy {
       detail,
       mark,
       version,
-      eventKey: score.inningsId + ':' + kind + ':' + version,
+      eventKey: eventKey || score.inningsId + ':' + kind + ':' + version,
     };
   }
 
