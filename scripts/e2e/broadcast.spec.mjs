@@ -537,6 +537,9 @@ test('OBS overlay certifies the full match lifecycle from innings break to offic
     });
   });
   await stubPublicMatchApi(page);
+  await page.route('**/api/public/innings/innings-e2e-2', (route) =>
+    route.fulfill({ json: chaseStart }),
+  );
   await page.route('**/api/public/matches/match-e2e/broadcast-state', (route) =>
     route.fulfill({ json: broadcastState }),
   );
