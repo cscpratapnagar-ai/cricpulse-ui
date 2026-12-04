@@ -533,25 +533,28 @@ describe('BroadcastOverlayComponent browser runtime', () => {
     expect(fixture.nativeElement.querySelector('.moment.four')).toBeNull();
   }));
 
-  it('queues a stable event identity only once even after the first copy has been displayed', () => {
-    const component = createOverlay();
-    const state = component as any;
-    state.autoEventActive = true;
-    const event = {
-      kind: 'FOUR',
-      title: 'FOUR',
-      detail: 'BOUNDARY',
-      mark: '4',
-      version: 12,
-      eventKey: 'innings-1:delivery-12:FOUR',
-    };
+  it(
+    'queues a stable event identity only once even after the first copy has been displayed',
+    () => {
+      const component = createOverlay();
+      const state = component as any;
+      state.autoEventActive = true;
+      const event = {
+        kind: 'FOUR',
+        title: 'FOUR',
+        detail: 'BOUNDARY',
+        mark: '4',
+        version: 12,
+        eventKey: 'innings-1:delivery-12:FOUR',
+      };
 
-    state.enqueueAutoEvents([event]);
-    state.enqueueAutoEvents([{ ...event }]);
+      state.enqueueAutoEvents([event]);
+      state.enqueueAutoEvents([{ ...event }]);
 
-    expect(state.pendingAutoEvents.length).toBe(1);
-    expect(state.seenAutoEventKeys.has(event.eventKey)).toBeTrue();
-  });
+      expect(state.pendingAutoEvents.length).toBe(1);
+      expect(state.seenAutoEventKeys.has(event.eventKey)).toBeTrue();
+    },
+  );
 
   it(
     'does not replay a historical event when the previous delivery is outside the recent-ball window',
