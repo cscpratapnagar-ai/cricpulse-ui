@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute } from '@angular/router';
-import { BehaviorSubject, Subject } from 'rxjs';
+import { BehaviorSubject, Observable, Subject } from 'rxjs';
 import { ObsWebSocketService } from '../../services/obs-websocket.service';
 import { LiveScoreService } from '../../../../core/services/live-score.service';
 import { ObsSceneControllerComponent } from './obs-scene-controller.component';
@@ -632,12 +632,6 @@ describe('ObsSceneControllerComponent', () => {
   it('ignores an in-flight broadcast snapshot after automation feeds are stopped', () => {
     const fixture = TestBed.createComponent(ObsSceneControllerComponent);
     const component = fixture.componentInstance;
-    let respond!: (value: unknown) => void;
-    httpGet.and.returnValue(new (class extends Subject<unknown> {
-      override subscribe(observer?: any): any {
-        return super.subscribe(observer);
-      }
-    })());
     const pending = new Subject<unknown>();
     httpGet.and.returnValue(pending);
     component.setAutomationEnabled(true);
@@ -648,6 +642,19 @@ describe('ObsSceneControllerComponent', () => {
     });
     expect((component as any).automationWatchedInningsId).toBe('');
     expect(liveScoreWatch).not.toHaveBeenCalled();
+    fixture.destroy();
+  });
+
+  it('resets the feed in-flight guard when the REST snapshot request completes', () => {
+    const fixture = TestBed.createComponent(ObsSceneControllerComponent);
+    const component = fixture.componentInstance;
+    const pending = new Subject<unknown>();
+    httpGet.and.returnValue(pending);
+    component.setAutomationEnabled(true);
+    expect((component as any).automationFeedInFlight).toBeTrue();
+    pending.next(null);
+    pending.complete();
+    expect((component as any).automationFeedInFlight).toBeFalse();
     fixture.destroy();
   });
 
