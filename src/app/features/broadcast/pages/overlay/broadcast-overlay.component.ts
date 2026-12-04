@@ -161,6 +161,7 @@ export class BroadcastOverlayComponent implements OnDestroy {
   autoEvent: AutoEvent | null = null;
   private currentInningsId: string | null = null;
   private localScoreStreamInningsId: string | null = null;
+  private localScoreStreamInningsNumber = 0;
   private localRelayPreviousScore: LiveScore | null = null;
   private localAuthoritativeSubscription?: Subscription;
   private previousScore: LiveScore | null = null;
@@ -266,7 +267,9 @@ export class BroadcastOverlayComponent implements OnDestroy {
     if (
       message?.source !== 'cricpulse-scorer' ||
       message?.matchId !== this.matchId ||
-      !message?.score?.inningsId
+      !message?.score?.inningsId ||
+      message.score.matchId !== this.matchId ||
+      (message.match?.id && message.match.id !== this.matchId)
     ) {
       return;
     }
@@ -274,6 +277,19 @@ export class BroadcastOverlayComponent implements OnDestroy {
     const score = message.score as LiveScore;
     const inningsId = score.inningsId;
     const isNewInnings = inningsId !== this.localScoreStreamInningsId;
+    const incomingInningsNumber = Number(score.inningsNumber);
+
+    // A reconnect can replay a buffered frame from an earlier innings. Never
+    // move the overlay back to a lower innings, or switch IDs without an
+    // innings number that proves the new stream is later.
+    if (isNewInnings && this.localScoreStreamInningsId) {
+      if (
+        !Number.isFinite(incomingInningsNumber) ||
+        incomingInningsNumber <= this.localScoreStreamInningsNumber
+      ) {
+        return;
+      }
+    }
 
     // The local relay can replay buffered BroadcastChannel/WebSocket messages
     // after OBS reconnects. Apply the same monotonic snapshot contract as the
@@ -288,6 +304,9 @@ export class BroadcastOverlayComponent implements OnDestroy {
       this.previousInningsId = this.currentInningsId;
       this.currentInningsId = inningsId;
       this.localScoreStreamInningsId = inningsId;
+      this.localScoreStreamInningsNumber = Number.isFinite(incomingInningsNumber)
+        ? incomingInningsNumber
+        : this.localScoreStreamInningsNumber;
       this.score$ = this.localScore$.pipe(
         filter((local): local is LiveScore => !!local && local.inningsId === inningsId),
         filter((local) => this.isFreshScore(local)),
@@ -351,7 +370,8 @@ export class BroadcastOverlayComponent implements OnDestroy {
       );
     }
     if (typeof nextSequence === 'number' && Number.isFinite(nextSequence)) return true;
-    return true;
+    // Without a revision or sequence, a second snapshot cannot be proven newer.
+    return false;
   }
 
   private connectLocalObsRelay(): void {
@@ -474,13 +494,36 @@ export class BroadcastOverlayComponent implements OnDestroy {
       .subscribe({
         next: (state) => {
           if (this.destroyed) return;
+          const stateInnings = state.innings || [];
+          const stateCurrentInningsId =
+            state.match.currentInningsId ||
+            stateInnings.find((item) => item.score.status === 'LIVE')?.score.inningsId ||
+            stateInnings.at(-1)?.score.inningsId ||
+            null;
+          const stateCurrentInnings = stateInnings.find(
+            (item) => item.score.inningsId === stateCurrentInningsId,
+          );
+          const localScore = this.localScore$.value;
+
+          // A locally received later innings is ahead of a lagging REST poll.
+          // Keep the current local projection until the API catches up.
+          if (
+            localScore &&
+            this.localScoreStreamInningsId === localScore.inningsId &&
+            stateCurrentInnings &&
+            Number(localScore.inningsNumber) > Number(stateCurrentInnings.score.inningsNumber)
+          ) {
+            this.broadcastHealth = 'LOCAL';
+            return;
+          }
+
           this.refreshRetryAttempt = 0;
           if (this.refreshRetryTimer) clearTimeout(this.refreshRetryTimer);
           this.refreshRetryTimer = undefined;
           this.broadcastError = null;
           this.broadcastHealth = 'LIVE';
           this.match = state.match;
-          this.innings = state.innings || [];
+          this.innings = stateInnings;
           const matchCompleted = (state.match.status || '').toUpperCase() === 'COMPLETED';
           if (this.mode === 'auto' && matchCompleted && !this.matchResultSponsorRequested) {
             this.matchResultSponsorRequested = true;
