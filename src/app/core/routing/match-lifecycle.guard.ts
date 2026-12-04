@@ -7,7 +7,7 @@ import { API_BASE_URL } from '../config/api.config';
 
 type LifecycleStep = 'toss' | 'opening' | 'live';
 
-interface PlayingPlayer {
+export interface PlayingPlayer {
   teamId: string;
   playerId: string;
 }
@@ -19,6 +19,23 @@ interface TossState {
 interface CurrentInnings {
   inningsNumber: number;
   status: string;
+}
+
+export function isPlayingXiReady(players: unknown): boolean {
+  if (!Array.isArray(players)) return false;
+
+  const playersByTeam = new Map<string, Set<string>>();
+  for (const player of players as Partial<PlayingPlayer>[]) {
+    const teamId = typeof player?.teamId === 'string' ? player.teamId.trim() : '';
+    const playerId = typeof player?.playerId === 'string' ? player.playerId.trim() : '';
+    if (!teamId || !playerId) continue;
+
+    const teamPlayers = playersByTeam.get(teamId) ?? new Set<string>();
+    teamPlayers.add(playerId);
+    playersByTeam.set(teamId, teamPlayers);
+  }
+
+  return playersByTeam.size === 2 && [...playersByTeam.values()].every((team) => team.size >= 11);
 }
 
 function redirect(router: Router, matchId: string, path: string): UrlTree {
@@ -35,8 +52,7 @@ function guardStep(step: LifecycleStep): CanActivateFn {
 
     return http.get<PlayingPlayer[]>(`${API_BASE_URL}/matches/${matchId}/playing-xi`).pipe(
       switchMap((xi) => {
-        const teams = new Set(xi.map((player) => player.teamId));
-        const playingXiReady = teams.size === 2 && xi.length >= 22;
+        const playingXiReady = isPlayingXiReady(xi);
 
         if (!playingXiReady && step !== 'toss') {
           return of(redirect(router, matchId, 'playing-xi'));

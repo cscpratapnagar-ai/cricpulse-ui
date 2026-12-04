@@ -11,7 +11,12 @@ on:
       - main
       - develop
     types:
+      - opened
+      - synchronize
+      - reopened
       - labeled
+      - ready_for_review
+      - edited
 
 permissions:
   contents: read
@@ -23,7 +28,7 @@ concurrency:
 jobs:
   chromium-e2e:
     name: Chromium browser E2E (broadcast and match-day)
-    if: github.event_name != 'pull_request' || github.event.label.name == 'full-e2e'
+    if: github.event_name != 'pull_request' || github.event.label.name == 'full-e2e' || contains(github.event.pull_request.labels.*.name, 'full-e2e') || contains(github.event.pull_request.title, '[full-e2e]')
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
