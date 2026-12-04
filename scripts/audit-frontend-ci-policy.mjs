@@ -29,21 +29,41 @@ assert.equal(
   'full quality and production-build jobs must install exactly from the lockfile',
 );
 assert.match(fast, /pull_request:/, 'fast CI must run for pull requests');
-assert.match(fast, /npm run test/, 'fast CI must execute Angular unit tests');
-assert.match(fast, /npm run typecheck/, 'fast CI must execute TypeScript checks');
+assert.match(
+  fast,
+  /npm run test/,
+  'fast CI must execute Angular unit tests',
+);
+assert.match(
+  fast,
+  /npm run typecheck/,
+  'fast CI must execute TypeScript checks',
+);
 assert.match(
   fast,
   /npm run build -- --configuration production/,
   'fast CI must verify the production build',
 );
-assert.match(full, /full-integration/, 'full CI must be explicitly requestable on pull requests');
+assert.match(
+  full,
+  /full-integration/,
+  'full CI must be explicitly requestable on pull requests',
+);
 assert.match(
   full,
   /branches:\n      - main\n      - develop/,
   'full CI must certify main and develop pushes',
 );
-assert.doesNotMatch(full, /playwright test/, 'full CI must not run browser E2E inline');
-assert.match(e2e, /full-e2e/, 'browser E2E must be separately requestable on pull requests');
+assert.doesNotMatch(
+  full,
+  /playwright test/,
+  'full CI must not run browser E2E inline',
+);
+assert.match(
+  e2e,
+  /full-e2e/,
+  'browser E2E must be separately requestable on pull requests',
+);
 assert.match(
   e2e,
   /playwright install --with-deps chromium/,
