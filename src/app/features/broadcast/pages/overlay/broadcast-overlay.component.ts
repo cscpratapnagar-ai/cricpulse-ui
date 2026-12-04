@@ -970,9 +970,7 @@ export class BroadcastOverlayComponent implements OnDestroy {
         wicketType.replaceAll('_', ' '),
         'W',
         score,
-        ball?.deliveryId
-          ? score.inningsId + ':' + ball.deliveryId + ':WICKET'
-          : undefined,
+        ball?.deliveryId ? score.inningsId + ':' + ball.deliveryId + ':WICKET' : undefined,
       );
     }
     const newBatter = this.newBatterName(score, previous);
@@ -1001,9 +999,7 @@ export class BroadcastOverlayComponent implements OnDestroy {
         'MAXIMUM',
         '6',
         score,
-        ball.deliveryId
-          ? score.inningsId + ':' + ball.deliveryId + ':SIX'
-          : undefined,
+        ball.deliveryId ? score.inningsId + ':' + ball.deliveryId + ':SIX' : undefined,
       );
     if (ball?.totalRuns === 4 && ball.legalDelivery)
       return this.makeEvent(
@@ -1012,9 +1008,7 @@ export class BroadcastOverlayComponent implements OnDestroy {
         'BOUNDARY',
         '4',
         score,
-        ball.deliveryId
-          ? score.inningsId + ':' + ball.deliveryId + ':FOUR'
-          : undefined,
+        ball.deliveryId ? score.inningsId + ':' + ball.deliveryId + ':FOUR' : undefined,
       );
     if (this.isMilestone(score, previous))
       return this.makeEvent('MILESTONE', 'MILESTONE', score.runs + ' RUNS', '★', score);
@@ -1025,9 +1019,7 @@ export class BroadcastOverlayComponent implements OnDestroy {
         this.overs(score.legalBalls) + ' OVERS · ' + this.currentOverRuns(score) + ' RUNS',
         'OV',
         score,
-        ball.deliveryId
-          ? score.inningsId + ':' + ball.deliveryId + ':OVER_COMPLETE'
-          : undefined,
+        ball.deliveryId ? score.inningsId + ':' + ball.deliveryId + ':OVER_COMPLETE' : undefined,
       );
     return null;
   }
