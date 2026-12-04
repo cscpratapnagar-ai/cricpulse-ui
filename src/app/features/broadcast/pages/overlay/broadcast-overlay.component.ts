@@ -762,12 +762,13 @@ export class BroadcastOverlayComponent implements OnDestroy {
 
   private enqueueAutoEvents(events: AutoEvent[]): void {
     for (const event of events) {
-      const key = event.eventKey || this.currentInningsId + ':' + event.kind + ':' + event.version;
+      const key =
+        event.eventKey || this.currentInningsId + ':' + event.kind + ':' + event.version;
       if (this.seenAutoEventKeys.has(key)) continue;
       this.seenAutoEventKeys.add(key);
       this.pendingAutoEvents.push({ ...event, eventKey: key });
     }
-    // Bound memory for long-running broadcasts without weakening normal reconnect protection.
+    // Bound memory for long-running broadcasts without weakening reconnect protection.
     while (this.seenAutoEventKeys.size > 1000) {
       const oldest = this.seenAutoEventKeys.values().next().value;
       if (oldest === undefined) break;
@@ -839,7 +840,11 @@ export class BroadcastOverlayComponent implements OnDestroy {
       });
     } else if (ball.totalRuns === 6 && ball.legalDelivery) {
       events.push({
-        kind: 'SIX', title: 'SIX', detail: 'MAXIMUM', mark: '6', version,
+        kind: 'SIX',
+        title: 'SIX',
+        detail: 'MAXIMUM',
+        mark: '6',
+        version,
         eventKey: score.inningsId + ':' + deliveryKey + ':SIX',
       });
     } else if (ball.totalRuns === 4 && ball.legalDelivery) {
