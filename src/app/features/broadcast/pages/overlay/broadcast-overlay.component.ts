@@ -361,7 +361,7 @@ export class BroadcastOverlayComponent implements OnDestroy {
   }
 
   private onNetworkOffline(): void {
-    if (this.destroyed || this.mode === 'sponsor') return;
+    if (this.destroyed) return;
     this.localAuthoritativeSubscription?.unsubscribe();
     this.localAuthoritativeSubscription = undefined;
     this.refreshSubscription?.unsubscribe();
@@ -373,14 +373,14 @@ export class BroadcastOverlayComponent implements OnDestroy {
   }
 
   private onNetworkOnline(): void {
-    if (this.destroyed || this.mode === 'sponsor') return;
+    if (this.destroyed) return;
     this.broadcastError = null;
     this.broadcastHealth = this.localScore$.value ? 'LOCAL' : 'CONNECTING';
     if (this.localScoreStreamInningsId) {
       this.watchLocalAuthoritativeFeed(this.localScoreStreamInningsId);
     }
     this.refreshRetryAttempt = 0;
-    this.refreshBroadcastState();
+    if (this.mode !== 'sponsor') this.refreshBroadcastState();
   }
 
   private isFreshLocalRelayScore(score: LiveScore): boolean {
