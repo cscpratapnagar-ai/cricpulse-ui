@@ -181,6 +181,7 @@ export class MatchResultComponent {
     this.sendCorrection(payload);
   }
 
+  // prettier-ignore
   private buildCorrectionPayload(result: MatchResult): CorrectionPayload | null {
     const reason = this.correctionReason.trim();
     const resultText = this.correctedResultText.trim();
@@ -216,6 +217,7 @@ export class MatchResultComponent {
     };
   }
 
+  // prettier-ignore
   private sendCorrection(payload: CorrectionPayload): void {
     this.correctionSaving = true;
     this.correctionError = '';
@@ -228,6 +230,7 @@ export class MatchResultComponent {
       });
   }
 
+  // prettier-ignore
   private onCorrectionSaved(): void {
     this.correctionSaving = false;
     this.correctionOpen = false;
@@ -235,6 +238,7 @@ export class MatchResultComponent {
     this.loadResult();
   }
 
+  // prettier-ignore
   private handleCorrectionError(error: HttpErrorResponse): void {
     this.correctionSaving = false;
     if (error.status === 409) {
