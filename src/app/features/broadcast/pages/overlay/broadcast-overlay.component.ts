@@ -643,7 +643,8 @@ export class BroadcastOverlayComponent implements OnDestroy {
 
   private eventsForDelivery(ball: LiveRecentBall, score: LiveScore): AutoEvent[] {
     const version = score.eventVersion ?? score.sequenceNo ?? Date.now();
-    const eventKey = ball.deliveryId || score.inningsId + ':' + ball.overNumber + ':' + ball.ballNumber;
+    const eventKey =
+      ball.deliveryId || score.inningsId + ':' + ball.overNumber + ':' + ball.ballNumber;
     const events: AutoEvent[] = [];
     if (ball.wicketType) {
       events.push({
@@ -657,7 +658,14 @@ export class BroadcastOverlayComponent implements OnDestroy {
     } else if (ball.totalRuns === 6 && ball.legalDelivery) {
       events.push({ kind: 'SIX', title: 'SIX', detail: 'MAXIMUM', mark: '6', version, eventKey });
     } else if (ball.totalRuns === 4 && ball.legalDelivery) {
-      events.push({ kind: 'FOUR', title: 'FOUR', detail: 'BOUNDARY', mark: '4', version, eventKey });
+      events.push({
+        kind: 'FOUR',
+        title: 'FOUR',
+        detail: 'BOUNDARY',
+        mark: '4',
+        version,
+        eventKey,
+      });
     }
     if (ball.legalDelivery && ball.ballNumber === 6) {
       events.push({
