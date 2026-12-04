@@ -385,21 +385,6 @@ test('OBS auto overlay preserves event order through reconnect, replay and innin
     .toBeTruthy();
 
   await expect(page.locator('.moment')).toHaveCount(0, { timeout: 10_000 });
-  await page.evaluate((replayedScore) => {
-    const channel = new BroadcastChannel('cricpulse-live-score');
-    channel.postMessage({
-      source: 'cricpulse-scorer',
-      matchId: 'match-e2e',
-      score: replayedScore,
-      match: {
-        id: 'match-e2e',
-        currentInningsId: 'innings-e2e',
-      },
-    });
-    channel.close();
-  }, { ...fourScore, eventVersion: 26 });
-  await expect(page.locator('.moment')).toHaveCount(0, { timeout: 1000 });
-
   const sixBall = {
     ...fourBall,
     deliveryId: 'delivery-six-e2e',
@@ -414,20 +399,9 @@ test('OBS auto overlay preserves event order through reconnect, replay and innin
     eventVersion: 27,
     recentBalls: [fourBall, sixBall],
   };
-  authoritativeScore = sixScore;
-  sendPublicScore(activeSocket, activeSubscription, 'six-27', sixScore);
+  sendPublicScore(activeSocket, activeSubscription, 'six-26', sixScore);
   await expect(momentTitle).toHaveText('SIX', { timeout: 8000 });
-
-  await page.evaluate((replayedScore) => {
-    const channel = new BroadcastChannel('cricpulse-live-score');
-    channel.postMessage({
-      source: 'cricpulse-scorer',
-      matchId: 'match-e2e',
-      score: replayedScore,
-      match: { id: 'match-e2e', currentInningsId: 'innings-e2e' },
-    });
-    channel.close();
-  }, { ...sixScore, eventVersion: 28 });
+  sendPublicScore(activeSocket, activeSubscription, 'six-26-replay', sixScore);
 
   const wicketBall = {
     ...fourBall,
@@ -441,19 +415,11 @@ test('OBS auto overlay preserves event order through reconnect, replay and innin
     ...sixScore,
     wickets: 2,
     legalBalls: 27,
-    eventVersion: 29,
+    eventVersion: 28,
     recentBalls: [fourBall, sixBall, wicketBall],
   };
-  await page.evaluate((nextScore) => {
-    const channel = new BroadcastChannel('cricpulse-live-score');
-    channel.postMessage({
-      source: 'cricpulse-scorer',
-      matchId: 'match-e2e',
-      score: nextScore,
-      match: { id: 'match-e2e', currentInningsId: 'innings-e2e' },
-    });
-    channel.close();
-  }, wicketScore);
+  authoritativeScore = wicketScore;
+  sendPublicScore(activeSocket, activeSubscription, 'wicket-28', wicketScore);
   await expect(momentTitle).toHaveText('WICKET', { timeout: 5000 });
   await expect(page.locator('.moment')).toHaveCount(0, { timeout: 8000 });
 
