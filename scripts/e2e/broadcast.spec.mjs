@@ -462,6 +462,7 @@ test('OBS auto overlay preserves event order through reconnect, replay and innin
 });
 
 
+// prettier-ignore
 test('OBS overlay certifies the full match lifecycle from innings break to official result', async ({
   page,
 }) => {
