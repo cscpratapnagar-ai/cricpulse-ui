@@ -805,6 +805,41 @@ export class ObsSceneControllerComponent implements OnDestroy {
     }
   }
 
+  get automationFeedStatusLabel(): string {
+    if (this.automationFeedStatus === 'LIVE') return 'Score feed live';
+    if (this.automationFeedStatus === 'CONNECTING') return 'Connecting score feed';
+    if (this.automationFeedStatus === 'ERROR') return 'Score feed unavailable';
+    return 'Score feed stopped';
+  }
+
+  get liveScoreDisplay(): string {
+    return this.liveScoreSnapshot
+      ? `${this.liveScoreSnapshot.runs}/${this.liveScoreSnapshot.wickets}`
+      : '—';
+  }
+
+  get liveInningsLabel(): string {
+    return this.liveScoreSnapshot
+      ? `Innings ${this.liveScoreSnapshot.inningsId || '—'}`
+      : 'Waiting for first score snapshot';
+  }
+
+  get liveOversContextLabel(): string {
+    return this.liveScoreSnapshot?.totalOvers
+      ? `of ${this.liveScoreSnapshot.totalOvers} overs`
+      : 'Legal deliveries';
+  }
+
+  get obsSceneContextLabel(): string {
+    return this.connectionState === 'CONNECTED'
+      ? 'OBS output state'
+      : 'Connect OBS to read output';
+  }
+
+  get liveMatchStatusLabel(): string {
+    return this.liveMatchStatus.replaceAll('_', ' ');
+  }
+
   get liveOversDisplay(): string {
     const balls = this.liveScoreSnapshot?.legalBalls;
     return typeof balls === 'number' ? `${Math.floor(balls / 6)}.${balls % 6}` : '—';
