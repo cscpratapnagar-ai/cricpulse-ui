@@ -25,6 +25,9 @@
         @if (dashboard.matchesError()) {
           <span>Matches unavailable.</span>
         }
+        @if (dashboard.tournamentsError()) {
+          <span>Tournaments unavailable.</span>
+        }
         @if (dashboard.teamsError()) {
           <span>Teams unavailable.</span>
         }
@@ -165,7 +168,11 @@
           <i>🏆</i>
           <div>
             <h3>{{ tournament.name }}</h3>
-            <p>{{ tournament.format || 'Cricket' }} · {{ dashboard.formatDate(tournament.startDate) }} · {{ tournament.location || 'Venue not set' }}</p>
+            <p>
+              {{ tournament.format || 'Cricket' }} ·
+              {{ dashboard.formatDate(tournament.startDate) }} ·
+              {{ tournament.location || 'Venue not set' }}
+            </p>
             <small>{{ dashboard.tournamentStatus(tournament.status) }}</small>
           </div>
           <b>→</b>
@@ -175,7 +182,9 @@
           <i>＋</i>
           <div>
             <h3>Start your first tournament</h3>
-            <p>Create a competition and manage registrations, fixtures and match day operations.</p>
+            <p>
+              Create a competition and manage registrations, fixtures and match day operations.
+            </p>
           </div>
           <b>→</b>
         </a>
