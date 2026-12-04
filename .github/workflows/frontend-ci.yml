@@ -42,6 +42,7 @@ jobs:
           node --check scripts/e2e/live-backend.spec.mjs
           node --check scripts/e2e/live-backend.config.mjs
           node --check scripts/e2e/live-backend-stomp-frame.test.mjs
+          node --check scripts/e2e/matchday-readiness.spec.mjs
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
@@ -95,7 +96,7 @@ jobs:
 
 
   browser-e2e:
-    name: Chromium broadcast browser tests
+    name: Chromium browser E2E (broadcast + match-day)
     runs-on: ubuntu-24.04
     needs: quality
     steps:
@@ -114,5 +115,5 @@ jobs:
         run: npm install --no-save --ignore-scripts --no-audit --no-fund @playwright/test@1.56.1
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
-      - name: Run broadcast browser certification
+      - name: Run browser E2E certification
         run: npx playwright test --config scripts/e2e/playwright.config.mjs
