@@ -81,10 +81,7 @@ describe('TournamentMatchdayReadinessComponent', () => {
       'm-1',
       'toss',
     ]);
-    expect(component.primaryRoute(fixture({ scorerCount: 0 }))).toEqual([
-      '/matches',
-      'm-1',
-    ]);
+    expect(component.primaryRoute(fixture({ scorerCount: 0 }))).toEqual(['/matches', 'm-1']);
   });
 
   it('routes live and completed matches to scoring and result screens', () => {
