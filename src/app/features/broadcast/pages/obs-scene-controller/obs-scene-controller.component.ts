@@ -777,7 +777,13 @@ export class ObsSceneControllerComponent implements OnDestroy {
   }
 
   private recordScoringEvents(score: ObsAutomationScore, events: AutomationEvent[]): void {
-    const revision = score.eventId || String(score.eventVersion ?? score.sequenceNo ?? `${score.runs}:${score.wickets}:${score.legalBalls}`);
+    const revision =
+      score.eventId ||
+      String(
+        score.eventVersion ??
+          score.sequenceNo ??
+          `${score.runs}:${score.wickets}:${score.legalBalls}`,
+      );
     for (const event of events) {
       const id = `${score.inningsId}:${revision}:${event}`;
       if (this.operatorTimelineIds.has(id)) continue;
@@ -813,7 +819,11 @@ export class ObsSceneControllerComponent implements OnDestroy {
   private recordSceneChange(sceneName: string): void {
     const id = `scene:${sceneName}:${Date.now()}`;
     this.operatorTimeline.unshift({
-      id, kind: 'SCENE', title: 'Program scene changed', detail: sceneName, occurredAt: new Date(),
+      id,
+      kind: 'SCENE',
+      title: 'Program scene changed',
+      detail: sceneName,
+      occurredAt: new Date(),
     });
     this.operatorTimeline = this.operatorTimeline.slice(0, 10);
   }
