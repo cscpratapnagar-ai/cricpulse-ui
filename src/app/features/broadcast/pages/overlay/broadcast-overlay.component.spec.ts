@@ -533,9 +533,7 @@ describe('BroadcastOverlayComponent browser runtime', () => {
     expect(fixture.nativeElement.querySelector('.moment.four')).toBeNull();
   }));
 
-  it(
-    'queues a stable event identity only once even after the first copy has been displayed',
-    () => {
+  it('deduplicates an overlay event across feed sources', () => {
       const component = createOverlay();
       const state = component as any;
       state.autoEventActive = true;
@@ -553,12 +551,9 @@ describe('BroadcastOverlayComponent browser runtime', () => {
 
       expect(state.pendingAutoEvents.length).toBe(1);
       expect(state.seenAutoEventKeys.has(event.eventKey)).toBeTrue();
-    },
-  );
+  });
 
-  it(
-    'uses a stable innings and delivery identity when recovering an event from a rolling window',
-    () => {
+  it('keeps recovered delivery identity stable', () => {
       const component = createOverlay();
       const state = component as any;
       const delivery = {
@@ -579,8 +574,7 @@ describe('BroadcastOverlayComponent browser runtime', () => {
 
       expect(first.eventKey).toBe('innings-1:delivery-recovered:FOUR');
       expect(replay.eventKey).toBe(first.eventKey);
-    },
-  );
+  });
 
   it('replays every boundary in delivery order after a multi-ball score reconciliation', fakeAsync(() => {
     const component = createOverlay();
