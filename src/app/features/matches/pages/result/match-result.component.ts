@@ -145,8 +145,7 @@ export class MatchResultComponent {
     this.correctedResultText = this.result.resultText;
     this.correctedResultType = this.normalizeResultType(this.result.resultType);
     this.correctedWinnerTeamId = this.result.winningTeamId ?? '';
-    this.correctedMargin =
-      this.correctedResultType === 'WIN' ? Math.max(1, this.latestResultMargin() ?? 1) : 0;
+    this.correctedMargin = this.correctedResultType === 'WIN' ? Math.max(1, this.latestResultMargin() ?? 1) : 0;
     this.correctionOpen = true;
   }
 
