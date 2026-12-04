@@ -86,18 +86,26 @@ export class HomeDashboardService {
   );
 
   readonly activeTournaments = computed(() =>
-    this.tournamentsState().filter((tournament) => this.tournamentStatus(tournament.status) === 'ACTIVE'),
+    this.tournamentsState().filter(
+      (tournament) => this.tournamentStatus(tournament.status) === 'ACTIVE',
+    ),
   );
 
   readonly upcomingTournaments = computed(() =>
     this.tournamentsState()
       .filter((tournament) => this.tournamentStatus(tournament.status) === 'UPCOMING')
-      .sort((a, b) => this.dateValue(a.startDate ?? undefined) - this.dateValue(b.startDate ?? undefined)),
+      .sort(
+        (a, b) =>
+          this.dateValue(a.startDate ?? undefined) - this.dateValue(b.startDate ?? undefined),
+      ),
   );
 
   readonly recentTournaments = computed(() =>
     [...this.tournamentsState()]
-      .sort((a, b) => this.dateValue(b.startDate ?? undefined) - this.dateValue(a.startDate ?? undefined))
+      .sort(
+        (a, b) =>
+          this.dateValue(b.startDate ?? undefined) - this.dateValue(a.startDate ?? undefined),
+      )
       .slice(0, 4),
   );
 
