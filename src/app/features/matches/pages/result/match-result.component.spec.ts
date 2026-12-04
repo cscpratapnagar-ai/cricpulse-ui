@@ -123,6 +123,7 @@ describe('MatchResultComponent', () => {
     fixture.detectChanges();
     http.patch.and.returnValue(of({ version: 4 }));
 
+    component.openCorrection();
     component.correctedResultType = 'WIN';
     component.correctedWinnerTeamId = 'team-b';
     component.correctedMargin = 3;
@@ -168,6 +169,7 @@ describe('MatchResultComponent', () => {
   it('rejects short reasons and invalid winning margins before making a request', () => {
     createComponent();
 
+    component.correctedWinnerTeamId = 'team-a';
     component.correctedResultText = 'Tigers won';
     component.correctionReason = 'too short';
     component.submitCorrection();
@@ -190,6 +192,7 @@ describe('MatchResultComponent', () => {
     fixture.detectChanges();
     http.patch.and.returnValue(throwError(() => new HttpErrorResponse({ status: 409 })));
 
+    component.openCorrection();
     component.correctedResultText = 'Tigers won by 3 wickets';
     component.correctionReason = 'The official scorecard was corrected after review.';
     component.submitCorrection();
@@ -203,6 +206,7 @@ describe('MatchResultComponent', () => {
     createComponent();
     http.patch.and.returnValue(throwError(() => new HttpErrorResponse({ status: 403 })));
 
+    component.correctedWinnerTeamId = 'team-a';
     component.correctedResultText = 'Tigers won by 3 wickets';
     component.correctionReason = 'The official scorecard was corrected after review.';
     component.submitCorrection();
