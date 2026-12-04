@@ -158,26 +158,6 @@
         >
       </div>
     </section>
-    <section class="card summary">
-      <div>
-        <span>RESULT TYPE</span><strong>{{ result.resultType }}</strong>
-      </div>
-      <div>
-        <span>MATCH STATUS</span><strong>{{ result.status }}</strong>
-      </div>
-      <div>
-        <span>FIRST INNINGS</span
-        ><strong
-          >{{ result.firstInnings.runs }}<small>/{{ result.firstInnings.wickets }}</small></strong
-        >
-      </div>
-      <div>
-        <span>SECOND INNINGS</span
-        ><strong
-          >{{ result.secondInnings.runs }}<small>/{{ result.secondInnings.wickets }}</small></strong
-        >
-      </div>
-    </section>
     @if (correctionNotice) {
       <p class="correction-notice" role="status">{{ correctionNotice }}</p>
     }
@@ -218,7 +198,7 @@
             <div class="form-grid">
               <label>
                 Winning team
-                <select [(value)]="correctedWinnerTeamId" [disabled]="correctionSaving">
+                <select [value]="correctedWinnerTeamId" (change)="correctedWinnerTeamId = $any($event.target).value" [disabled]="correctionSaving">
                   <option [value]="result.firstInnings.teamId">{{ result.firstInnings.teamName }}</option>
                   <option [value]="result.secondInnings.teamId">{{ result.secondInnings.teamName }}</option>
                 </select>
