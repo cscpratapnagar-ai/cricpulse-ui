@@ -25,8 +25,9 @@ describe('MatchResultComponent', () => {
   it('renders readable summaries from the persisted audit snapshots', () => {
     const component = Object.create(MatchResultComponent.prototype) as MatchResultComponent;
 
-    expect(component.snapshotSummary('{"resultType":"WIN","resultText":"Falcons won by 24 runs"}'))
-      .toBe('WIN · Falcons won by 24 runs');
+    expect(
+      component.snapshotSummary('{"resultType":"WIN","resultText":"Falcons won by 24 runs"}'),
+    ).toBe('WIN · Falcons won by 24 runs');
     expect(component.snapshotSummary('not-json')).toBe('Result snapshot unavailable');
   });
 
