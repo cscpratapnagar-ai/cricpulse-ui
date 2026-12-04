@@ -832,9 +832,7 @@ export class ObsSceneControllerComponent implements OnDestroy {
   }
 
   get obsSceneContextLabel(): string {
-    return this.connectionState === 'CONNECTED'
-      ? 'OBS output state'
-      : 'Connect OBS to read output';
+    return this.connectionState === 'CONNECTED' ? 'OBS output state' : 'Connect OBS to read output';
   }
 
   get liveMatchStatusLabel(): string {
