@@ -159,6 +159,48 @@ test('filters fixtures locally and points primary actions to the correct routes'
   );
 });
 
+test('schedule and toss actions point to their dedicated setup routes', async ({ page }) => {
+  const unscheduledFixture = {
+    ...readyFixture,
+    matchId: 'match-unscheduled-e2e',
+    matchName: 'Eagles vs Panthers',
+    scheduledAt: null,
+  };
+  const tossPendingFixture = {
+    ...readyFixture,
+    matchId: 'match-toss-pending-e2e',
+    matchName: 'Chargers vs Sharks',
+    tossRecorded: false,
+  };
+  await openReadiness(page, {
+    ...snapshot,
+    fixtures: [unscheduledFixture, tossPendingFixture],
+    totalFixtures: 2,
+  });
+
+  const unscheduledCard = page.locator('.fixture-card').filter({ hasText: 'Eagles vs Panthers' });
+  await expect(unscheduledCard.getByRole('link', { name: /Schedule fixture/ })).toHaveAttribute(
+    'href',
+    `/tournaments/${tournamentId}/schedule`,
+  );
+
+  const tossCard = page.locator('.fixture-card').filter({ hasText: 'Chargers vs Sharks' });
+  await expect(tossCard.getByRole('link', { name: /Record toss/ })).toHaveAttribute(
+    'href',
+    `/matches/${tossPendingFixture.matchId}/toss`,
+  );
+});
+
+test('readiness board remains usable at a narrow mobile viewport', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openReadiness(page);
+
+  await expect(page.getByRole('heading', { name: 'Match-Day Browser Cup' })).toBeVisible();
+  await expect(page.locator('.summary-grid')).toBeVisible();
+  await expect(page.locator('.fixture-card').first()).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Refresh readiness' })).toBeVisible();
+});
+
 test('broadcast action selects access or control route from the entitlement flag', async ({
   page,
 }) => {
