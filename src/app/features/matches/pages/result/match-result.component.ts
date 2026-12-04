@@ -175,37 +175,8 @@ export class MatchResultComponent {
   submitCorrection(): void {
     if (!this.matchId || !this.result || this.correctionSaving) return;
 
-    const reason = this.correctionReason.trim();
-    const resultText = this.correctedResultText.trim();
-    if (reason.length < 10 || reason.length > 500) {
-      this.correctionError = 'Correction reason must contain 10 to 500 characters.';
-      return;
-    }
-    if (!resultText || resultText.length > 255) {
-      this.correctionError = 'Enter a result summary of up to 255 characters.';
-      return;
-    }
-    if (this.correctedResultType === 'WIN') {
-      const teams = [this.result.firstInnings.teamId, this.result.secondInnings.teamId];
-      if (!teams.includes(this.correctedWinnerTeamId)) {
-        this.correctionError = 'Select one of the two match teams as the winner.';
-        return;
-      }
-      if (!Number.isInteger(this.correctedMargin) || this.correctedMargin < 1) {
-        this.correctionError = 'A win must have a positive result margin.';
-        return;
-      }
-    }
-
-    const isWin = this.correctedResultType === 'WIN';
-    const payload: CorrectionPayload = {
-      expectedVersion: this.resultVersion,
-      resultType: this.correctedResultType,
-      winningTeamId: isWin ? this.correctedWinnerTeamId : null,
-      resultMargin: isWin ? this.correctedMargin : 0,
-      resultText,
-      reason,
-    };
+    const payload = this.buildCorrectionPayload();
+    if (!payload) return;
 
     this.correctionSaving = true;
     this.correctionError = '';
@@ -213,14 +184,51 @@ export class MatchResultComponent {
     this.http
       .patch<unknown>(`${API_BASE_URL}/matches/${this.matchId}/result`, payload)
       .subscribe({
-        next: () => {
-          this.correctionSaving = false;
-          this.correctionOpen = false;
-          this.correctionNotice = 'Match result corrected and audit history saved.';
-          this.loadResult();
-        },
+        next: () => this.onCorrectionSaved(),
         error: (error: HttpErrorResponse) => this.handleCorrectionError(error),
       });
+  }
+
+  private buildCorrectionPayload(): CorrectionPayload | null {
+    const reason = this.correctionReason.trim();
+    const resultText = this.correctedResultText.trim();
+    const isWin = this.correctedResultType === 'WIN';
+
+    if (reason.length < 10 || reason.length > 500) {
+      this.correctionError = 'Correction reason must contain 10 to 500 characters.';
+      return null;
+    }
+    if (!resultText || resultText.length > 255) {
+      this.correctionError = 'Enter a result summary of up to 255 characters.';
+      return null;
+    }
+    if (isWin) {
+      const teams = [this.result!.firstInnings.teamId, this.result!.secondInnings.teamId];
+      if (!teams.includes(this.correctedWinnerTeamId)) {
+        this.correctionError = 'Select one of the two match teams as the winner.';
+        return null;
+      }
+      if (!Number.isInteger(this.correctedMargin) || this.correctedMargin < 1) {
+        this.correctionError = 'A win must have a positive result margin.';
+        return null;
+      }
+    }
+
+    return {
+      expectedVersion: this.resultVersion,
+      resultType: this.correctedResultType,
+      winningTeamId: isWin ? this.correctedWinnerTeamId : null,
+      resultMargin: isWin ? this.correctedMargin : 0,
+      resultText,
+      reason,
+    };
+  }
+
+  private onCorrectionSaved(): void {
+    this.correctionSaving = false;
+    this.correctionOpen = false;
+    this.correctionNotice = 'Match result corrected and audit history saved.';
+    this.loadResult();
   }
 
   private handleCorrectionError(error: HttpErrorResponse): void {
