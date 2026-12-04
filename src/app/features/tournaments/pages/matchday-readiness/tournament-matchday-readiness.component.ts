@@ -27,7 +27,9 @@ type ReadinessFilter = 'ALL' | 'ATTENTION' | 'READY' | 'LIVE' | 'COMPLETED';
 })
 export class TournamentMatchdayReadinessComponent {
   private readonly route = inject(ActivatedRoute);
-  private readonly readinessService = inject(TournamentMatchdayReadinessService);
+  private readonly readinessService = inject(
+    TournamentMatchdayReadinessService,
+  );
   readonly id = this.route.snapshot.paramMap.get('id') || '';
 
   data: TournamentMatchdayReadinessResponse | null = null;
@@ -38,7 +40,9 @@ export class TournamentMatchdayReadinessComponent {
 
   constructor() {
     if (this.id) this.load();
-    else this.error = 'A tournament ID is required to load match-day readiness.';
+    else {
+      this.error = 'A tournament ID is required to load match-day readiness.';
+    }
   }
 
   get tournament() {
@@ -95,7 +99,9 @@ export class TournamentMatchdayReadinessComponent {
   }
 
   get completedCount(): number {
-    return this.fixtures.filter((fixture) => fixture.status === 'COMPLETED').length;
+    return this.fixtures.filter(
+      (fixture) => fixture.status === 'COMPLETED',
+    ).length;
   }
 
   get attentionCount(): number {
@@ -115,7 +121,9 @@ export class TournamentMatchdayReadinessComponent {
       case 'LIVE':
         return this.fixtures.filter((fixture) => fixture.status === 'LIVE');
       case 'COMPLETED':
-        return this.fixtures.filter((fixture) => fixture.status === 'COMPLETED');
+        return this.fixtures.filter(
+          (fixture) => fixture.status === 'COMPLETED',
+        );
       default:
         return this.fixtures;
     }
@@ -165,7 +173,9 @@ export class TournamentMatchdayReadinessComponent {
   }
 
   broadcastLabel(fixture: MatchdayFixtureReadiness): string {
-    return fixture.broadcastPackageActive ? 'Open broadcast desk' : 'View broadcast access';
+    return fixture.broadcastPackageActive
+      ? 'Open broadcast desk'
+      : 'View broadcast access';
   }
 
   broadcastRoute(fixture: MatchdayFixtureReadiness): string[] {
@@ -175,8 +185,12 @@ export class TournamentMatchdayReadinessComponent {
   }
 
   primaryRoute(fixture: MatchdayFixtureReadiness): string[] {
-    if (fixture.status === 'LIVE') return ['/matches', fixture.matchId, 'live-scoring'];
-    if (fixture.status === 'COMPLETED') return ['/matches', fixture.matchId, 'result'];
+    if (fixture.status === 'LIVE') {
+      return ['/matches', fixture.matchId, 'live-scoring'];
+    }
+    if (fixture.status === 'COMPLETED') {
+      return ['/matches', fixture.matchId, 'result'];
+    }
     if (!fixture.scheduledAt) return ['/tournaments', this.id, 'schedule'];
     if (fixture.teamAXiCount < 11 || fixture.teamBXiCount < 11) {
       return ['/matches', fixture.matchId, 'playing-xi'];
@@ -203,7 +217,10 @@ export class TournamentMatchdayReadinessComponent {
     const date = new Date(value);
     return Number.isNaN(date.getTime())
       ? 'Schedule needs review'
-      : date.toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' });
+      : date.toLocaleString('en-IN', {
+          dateStyle: 'medium',
+          timeStyle: 'short',
+        });
   }
 
   setFilter(filter: ReadinessFilter): void {
