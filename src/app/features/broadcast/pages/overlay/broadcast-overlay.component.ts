@@ -813,9 +813,6 @@ export class BroadcastOverlayComponent implements OnDestroy {
     const previousIndex = previousDeliveryId
       ? currentBalls.findIndex((ball) => ball.deliveryId === previousDeliveryId)
       : -1;
-    // If the previous delivery has fallen out of the recent-ball window, its delta
-    // cannot be reconstructed safely. Do not replay the newest historical event.
-    if (previousDeliveryId && previousIndex < 0) return [];
     const unseenBalls = previousIndex >= 0 ? currentBalls.slice(previousIndex + 1) : [];
     if (unseenBalls.length > 1) {
       return unseenBalls.flatMap((ball) => this.eventsForDelivery(ball, score));
